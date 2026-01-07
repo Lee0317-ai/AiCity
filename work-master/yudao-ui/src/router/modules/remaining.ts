@@ -746,6 +746,28 @@ const remainingRouter: AppRouteRecordRaw[] = [
         component: () => import('@/views/iot/ota/firmware/detail/index.vue')
       }
     ]
+  },
+  {
+    path: '/novel',
+    component: Layout,
+    name: 'Novel',
+    meta: {
+      hidden: true
+    },
+    children: [
+      {
+        path: 'project/idea-generation',
+        component: () => import('@/views/novel/project/IdeaGeneration.vue'),
+        name: 'NovelIdeaGeneration',
+        meta: {
+          title: '创意生成',
+          noCache: true,
+          canTo: true,
+          icon: 'ep:lightbulb',
+          activeMenu: '/novel/project'
+        }
+      }
+    ]
   }
 ]
 

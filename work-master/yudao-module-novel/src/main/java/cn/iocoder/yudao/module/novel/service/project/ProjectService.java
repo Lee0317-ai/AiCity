@@ -58,5 +58,24 @@ public interface ProjectService {
      * @return 小说项目分页
      */
     PageResult<ProjectDO> getProjectPage(ProjectPageReqVO pageReqVO);
-
+    
+    /**
+     * 更新项目进度
+     */
+    void updateProgress(Long projectId, Integer chapterId, Integer newWordCount);
+    
+    /**
+     * 更新创作元素状态
+     */
+    void updateElementStatus(Long projectId, String elementType, Integer status);
+    
+    /**
+     * 获取项目创作状态概览
+     */
+    Map<String, Object> getProjectOverview(Long projectId);
+    
+    /**
+     * 计算并更新进度百分比
+     */
+    void calculateAndUpdateProgress(Long projectId);
 }

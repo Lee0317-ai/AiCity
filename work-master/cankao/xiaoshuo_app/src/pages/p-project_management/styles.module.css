@@ -1,0 +1,49 @@
+
+
+.pageWrapper {
+  background-color: #f8fafc;
+  min-height: 100vh;
+}
+
+.sidebarTransition {
+  transition: all 0.3s ease-in-out;
+}
+
+.navItem:hover {
+  background-color: rgba(99, 102, 241, 0.1);
+  color: #6366f1;
+}
+
+.navItem.active {
+  background-color: #6366f1;
+  color: white;
+}
+
+.tableRow:hover {
+  background-color: #f8fafc;
+}
+
+.statusBadgeActive {
+  background-color: #10b981;
+  color: white;
+}
+
+.statusBadgeCompleted {
+  background-color: #6366f1;
+  color: white;
+}
+
+.statusBadgePaused {
+  background-color: #f59e0b;
+  color: white;
+}
+
+.sortButton:hover {
+  background-color: #f1f5f9;
+}
+
+.sortButton.active {
+  background-color: #6366f1;
+  color: white;
+}
+

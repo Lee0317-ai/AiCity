@@ -1,0 +1,767 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>墨境 - 工作台</title>
+    <script src="https://unpkg.byted-static.com/coze/space_ppt_lib/1.0.3-alpha.12/lib/tailwindcss.js"></script>
+    <script src="https://unpkg.byted-static.com/fortawesome/fontawesome-free/6.7.2/js/all.min.js" data-auto-replace-svg="nest"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#6366f1',
+                        secondary: '#8b5cf6',
+                        tertiary: '#06b6d4',
+                        success: '#10b981',
+                        danger: '#ef4444',
+                        warning: '#f59e0b',
+                        info: '#3b82f6',
+                        'text-primary': '#1f2937',
+                        'text-secondary': '#6b7280',
+                        'bg-primary': '#f8fafc',
+                        'bg-secondary': '#f1f5f9',
+                        'border-light': '#e2e8f0',
+                        'card-shadow': '0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06)'
+                    },
+                    boxShadow: {
+                        'card': '0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06)',
+                        'card-hover': '0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05)'
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        .sidebar-transition {
+            transition: all 0.3s ease-in-out;
+        }
+        
+        .card-hover:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+        }
+        
+        .nav-item:hover {
+            background-color: rgba(99, 102, 241, 0.1);
+            color: #6366f1;
+        }
+        
+        .nav-item.active {
+            background-color: #6366f1;
+            color: white;
+        }
+        
+        .progress-bar {
+            background: linear-gradient(90deg, #6366f1 0%, #8b5cf6 100%);
+        }
+        
+        .stat-card {
+            background: linear-gradient(135deg, #ffffff 0%, #f8fafc 100%);
+            border: 1px solid #e2e8f0;
+        }
+    </style>
+</head>
+<body class="bg-bg-primary min-h-screen">
+    <!-- 顶部导航栏 -->
+    <header id="top-navbar" class="fixed top-0 left-0 right-0 bg-white border-b border-border-light h-16 z-50">
+        <div class="flex items-center justify-between h-full px-6">
+            <!-- Logo和品牌 -->
+            <div id="brand-section" class="flex items-center space-x-4">
+                <div id="logo" class="flex items-center space-x-2">
+                    <div class="w-8 h-8 bg-gradient-to-br from-primary to-secondary rounded-lg flex items-center justify-center">
+                        <i class="fas fa-feather-alt text-white text-sm"></i>
+                    </div>
+                    <span class="text-xl font-bold text-text-primary">墨境</span>
+                </div>
+            </div>
+            
+            <!-- 中央搜索框 -->
+            <div id="search-section" class="flex-1 max-w-md mx-8">
+                <div class="relative">
+                    <input 
+                        type="text" 
+                        id="global-search" 
+                        placeholder="搜索项目、角色、情节..." 
+                        class="w-full pl-10 pr-4 py-2 border border-border-light rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent"
+                    >
+                    <i class="fas fa-search absolute left-3 top-1/2 transform -translate-y-1/2 text-text-secondary"></i>
+                </div>
+            </div>
+            
+            <!-- 右侧操作区 -->
+            <div id="header-actions" class="flex items-center space-x-4">
+                <!-- 消息通知 -->
+                <button id="notification-btn" class="relative p-2 text-text-secondary hover:text-primary transition-colors">
+                    <i class="fas fa-bell text-lg"></i>
+                    <span class="absolute -top-1 -right-1 w-3 h-3 bg-danger rounded-full"></span>
+                </button>
+                
+                <!-- 用户头像和下拉菜单 -->
+                <div id="user-menu" class="relative">
+                    <button id="user-menu-btn" class="flex items-center space-x-2 p-1 rounded-lg hover:bg-bg-secondary transition-colors">
+                        <img 
+                            src="https://s.coze.cn/image/QQOdAQNPn-k/" 
+                            alt="用户头像" 
+                            class="w-8 h-8 rounded-full"
+                            data-category="人物"
+                        >
+                        <span class="text-sm text-text-primary">张小明</span>
+                        <i class="fas fa-chevron-down text-xs text-text-secondary"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- 主布局容器 -->
+    <div id="main-layout" class="flex pt-16">
+        <!-- 左侧菜单 -->
+        <aside id="sidebar" class="fixed left-0 top-16 bottom-0 w-64 bg-white border-r border-border-light sidebar-transition z-40">
+            <div class="p-4">
+                <!-- 项目切换区域 -->
+                <div id="project-switcher" class="mb-6">
+                    <div class="flex items-center justify-between mb-3">
+                        <h3 class="text-sm font-medium text-text-secondary uppercase tracking-wide">当前项目</h3>
+                        <button id="switch-project-btn" class="text-primary hover:text-secondary transition-colors">
+                            <i class="fas fa-exchange-alt text-sm"></i>
+                        </button>
+                    </div>
+                    <div id="current-project" class="bg-gradient-to-r from-primary to-secondary text-white p-3 rounded-lg cursor-pointer hover:opacity-90 transition-opacity">
+                        <h4 class="font-medium">《星际迷航：新纪元》</h4>
+                        <p class="text-xs opacity-90 mt-1">科幻小说</p>
+                        <div class="mt-2 flex items-center justify-between">
+                            <span class="text-xs">进度: 65%</span>
+                            <i class="fas fa-chevron-right text-xs"></i>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- 项目内导航 -->
+                <nav id="project-navigation" class="mb-6">
+                    <h3 class="text-sm font-medium text-text-secondary uppercase tracking-wide mb-3">创作流程</h3>
+                    <ul class="space-y-1">
+                        <li><a href="#" id="nav-idea" class="nav-item active flex items-center px-3 py-2 rounded-lg text-sm transition-colors">
+                            <i class="fas fa-lightbulb w-5 text-center mr-3"></i>
+                            创意生成
+                        </a></li>
+                        <li><a href="#" id="nav-character" class="nav-item flex items-center px-3 py-2 rounded-lg text-sm transition-colors">
+                            <i class="fas fa-users w-5 text-center mr-3"></i>
+                            角色管理
+                        </a></li>
+                        <li><a href="#" id="nav-plot" class="nav-item flex items-center px-3 py-2 rounded-lg text-sm transition-colors">
+                            <i class="fas fa-sitemap w-5 text-center mr-3"></i>
+                            故事线设计
+                        </a></li>
+                        <li><a href="#" id="nav-scene" class="nav-item flex items-center px-3 py-2 rounded-lg text-sm transition-colors">
+                            <i class="fas fa-map-marked-alt w-5 text-center mr-3"></i>
+                            场景规划
+                        </a></li>
+                        <li><a href="#" id="nav-writing" class="nav-item flex items-center px-3 py-2 rounded-lg text-sm transition-colors">
+                            <i class="fas fa-edit w-5 text-center mr-3"></i>
+                            写作编辑器
+                        </a></li>
+                        <li><a href="#" id="nav-review" class="nav-item flex items-center px-3 py-2 rounded-lg text-sm transition-colors">
+                            <i class="fas fa-spell-check w-5 text-center mr-3"></i>
+                            审核优化
+                        </a></li>
+                        <li><a href="#" id="nav-goal" class="nav-item flex items-center px-3 py-2 rounded-lg text-sm transition-colors">
+                            <i class="fas fa-target w-5 text-center mr-3"></i>
+                            创作目标
+                        </a></li>
+                        <li><a href="#" id="nav-collaboration" class="nav-item flex items-center px-3 py-2 rounded-lg text-sm transition-colors">
+                            <i class="fas fa-users-cog w-5 text-center mr-3"></i>
+                            协作设置
+                        </a></li>
+                        <li><a href="#" id="nav-share" class="nav-item flex items-center px-3 py-2 rounded-lg text-sm transition-colors">
+                            <i class="fas fa-share-alt w-5 text-center mr-3"></i>
+                            作品分享
+                        </a></li>
+                        <li><a href="#" id="nav-copyright" class="nav-item flex items-center px-3 py-2 rounded-lg text-sm transition-colors">
+                            <i class="fas fa-copyright w-5 text-center mr-3"></i>
+                            版权保护
+                        </a></li>
+                    </ul>
+                </nav>
+                
+                <!-- 全局功能 -->
+                <nav id="global-navigation">
+                    <h3 class="text-sm font-medium text-text-secondary uppercase tracking-wide mb-3">全局功能</h3>
+                    <ul class="space-y-1">
+                        <li><a href="#" id="nav-inspiration" class="nav-item flex items-center px-3 py-2 rounded-lg text-sm transition-colors">
+                            <i class="fas fa-star w-5 text-center mr-3"></i>
+                            灵感收集
+                        </a></li>
+                        <li><a href="#" id="nav-analytics" class="nav-item flex items-center px-3 py-2 rounded-lg text-sm transition-colors">
+                            <i class="fas fa-chart-bar w-5 text-center mr-3"></i>
+                            数据分析
+                        </a></li>
+                        <li><a href="#" id="nav-templates" class="nav-item flex items-center px-3 py-2 rounded-lg text-sm transition-colors">
+                            <i class="fas fa-layer-group w-5 text-center mr-3"></i>
+                            模板管理
+                        </a></li>
+                        <li><a href="#" id="nav-settings" class="nav-item flex items-center px-3 py-2 rounded-lg text-sm transition-colors">
+                            <i class="fas fa-cog w-5 text-center mr-3"></i>
+                            用户设置
+                        </a></li>
+                    </ul>
+                </nav>
+            </div>
+        </aside>
+
+        <!-- 主内容区 -->
+        <main id="main-content" class="flex-1 ml-64 p-6">
+            <!-- 页面头部 -->
+            <div id="page-header" class="mb-8">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <h1 class="text-2xl font-bold text-text-primary mb-2">欢迎回来，张小明</h1>
+                        <nav id="breadcrumb" class="text-sm text-text-secondary">
+                            <span>工作台</span>
+                        </nav>
+                    </div>
+                    <button id="new-project-btn" class="bg-primary hover:bg-secondary text-white px-4 py-2 rounded-lg transition-colors flex items-center space-x-2">
+                        <i class="fas fa-plus"></i>
+                        <span>新建项目</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- 项目概览区 -->
+            <section id="project-overview" class="mb-8">
+                <h2 class="text-lg font-semibold text-text-primary mb-4">项目概览</h2>
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                    <!-- 总字数卡片 -->
+                    <div id="word-count-card" class="stat-card rounded-xl p-6 card-hover transition-all duration-300 cursor-pointer">
+                        <div class="flex items-center justify-between mb-4">
+                            <div class="w-12 h-12 bg-primary bg-opacity-10 rounded-lg flex items-center justify-center">
+                                <i class="fas fa-file-alt text-primary text-xl"></i>
+                            </div>
+                            <span class="text-xs text-success bg-success bg-opacity-10 px-2 py-1 rounded-full">+12%</span>
+                        </div>
+                        <div class="text-2xl font-bold text-text-primary mb-1">42,580</div>
+                        <div class="text-sm text-text-secondary">总字数</div>
+                        <div class="mt-3">
+                            <div class="flex justify-between text-xs text-text-secondary mb-1">
+                                <span>目标: 80,000</span>
+                                <span>53%</span>
+                            </div>
+                            <div class="w-full bg-gray-200 rounded-full h-2">
+                                <div class="progress-bar h-2 rounded-full" style="width: 53%"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 章节进度卡片 -->
+                    <div id="chapter-progress-card" class="stat-card rounded-xl p-6 card-hover transition-all duration-300 cursor-pointer">
+                        <div class="flex items-center justify-between mb-4">
+                            <div class="w-12 h-12 bg-secondary bg-opacity-10 rounded-lg flex items-center justify-center">
+                                <i class="fas fa-book-open text-secondary text-xl"></i>
+                            </div>
+                            <span class="text-xs text-success bg-success bg-opacity-10 px-2 py-1 rounded-full">+3</span>
+                        </div>
+                        <div class="text-2xl font-bold text-text-primary mb-1">15</div>
+                        <div class="text-sm text-text-secondary">已完成章节</div>
+                        <div class="mt-3">
+                            <div class="flex justify-between text-xs text-text-secondary mb-1">
+                                <span>目标: 25</span>
+                                <span>60%</span>
+                            </div>
+                            <div class="w-full bg-gray-200 rounded-full h-2">
+                                <div class="bg-secondary h-2 rounded-full" style="width: 60%"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 创作天数卡片 -->
+                    <div id="writing-days-card" class="stat-card rounded-xl p-6 card-hover transition-all duration-300 cursor-pointer">
+                        <div class="flex items-center justify-between mb-4">
+                            <div class="w-12 h-12 bg-tertiary bg-opacity-10 rounded-lg flex items-center justify-center">
+                                <i class="fas fa-calendar-check text-tertiary text-xl"></i>
+                            </div>
+                            <span class="text-xs text-success bg-success bg-opacity-10 px-2 py-1 rounded-full">连续</span>
+                        </div>
+                        <div class="text-2xl font-bold text-text-primary mb-1">12</div>
+                        <div class="text-sm text-text-secondary">连续创作天数</div>
+                        <div class="mt-3">
+                            <div class="flex items-center space-x-2">
+                                <div class="flex space-x-1">
+                                    <div class="w-2 h-2 bg-tertiary rounded-full"></div>
+                                    <div class="w-2 h-2 bg-tertiary rounded-full"></div>
+                                    <div class="w-2 h-2 bg-tertiary rounded-full"></div>
+                                    <div class="w-2 h-2 bg-tertiary rounded-full"></div>
+                                    <div class="w-2 h-2 bg-tertiary rounded-full"></div>
+                                </div>
+                                <span class="text-xs text-text-secondary">本周活跃</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 项目状态卡片 -->
+                    <div id="project-status-card" class="stat-card rounded-xl p-6 card-hover transition-all duration-300 cursor-pointer">
+                        <div class="flex items-center justify-between mb-4">
+                            <div class="w-12 h-12 bg-warning bg-opacity-10 rounded-lg flex items-center justify-center">
+                                <i class="fas fa-rocket text-warning text-xl"></i>
+                            </div>
+                            <span class="text-xs text-warning bg-warning bg-opacity-10 px-2 py-1 rounded-full">进行中</span>
+                        </div>
+                        <div class="text-2xl font-bold text-text-primary mb-1">65%</div>
+                        <div class="text-sm text-text-secondary">项目完成度</div>
+                        <div class="mt-3">
+                            <div class="text-xs text-text-secondary mb-1">预计完成时间</div>
+                            <div class="text-sm font-medium text-text-primary">2024年3月</div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+            
+            <!-- 当前写作模块 -->
+            <section id="current-writing" class="mb-8">
+                <div class="flex items-center justify-between mb-4">
+                    <h2 class="text-lg font-semibold text-text-primary">当前写作</h2>
+                    <button id="continue-writing-btn" class="bg-primary hover:bg-secondary text-white px-4 py-2 rounded-lg transition-colors flex items-center space-x-2">
+                        <i class="fas fa-pen"></i>
+                        <span>继续写作</span>
+                    </button>
+                </div>
+                <div class="bg-white rounded-xl shadow-card p-6 cursor-pointer hover:shadow-card-hover transition-all duration-300">
+                    <div class="mb-4">
+                        <div class="flex items-center justify-between mb-2">
+                            <h3 class="font-medium text-text-primary">第16章：星际迷航</h3>
+                            <span class="text-xs text-text-secondary">上次编辑：今天 14:30</span>
+                        </div>
+                        <p class="text-sm text-text-secondary mb-4">亚历克斯和莉娜驾驶着飞船穿越小行星带，试图摆脱帝国舰队的追击。引擎的轰鸣声在船舱内回荡，每一次震动都让人心惊胆战...</p>
+                        <div class="flex flex-wrap gap-2 mb-4">
+                            <span class="text-xs bg-primary bg-opacity-10 text-primary px-2 py-1 rounded-full">太空战斗</span>
+                            <span class="text-xs bg-secondary bg-opacity-10 text-secondary px-2 py-1 rounded-full">飞船追逐</span>
+                            <span class="text-xs bg-tertiary bg-opacity-10 text-tertiary px-2 py-1 rounded-full">亚历克斯·陈</span>
+                            <span class="text-xs bg-warning bg-opacity-10 text-warning px-2 py-1 rounded-full">莉娜·沃克</span>
+                        </div>
+                        <div class="flex items-center justify-between text-sm">
+                            <span class="text-text-secondary">本章字数：1,240</span>
+                            <button class="text-primary hover:text-secondary">查看全文</button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 创作统计区 -->
+            <section id="writing-stats" class="mb-8">
+                <h2 class="text-lg font-semibold text-text-primary mb-4">创作统计</h2>
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <!-- 写作趋势图表 -->
+                    <div id="writing-trend-chart" class="bg-white rounded-xl p-6 shadow-card">
+                        <div class="flex items-center justify-between mb-4">
+                            <h3 class="font-medium text-text-primary">近7天写作趋势</h3>
+                            <select id="trend-period" class="text-sm border border-border-light rounded-lg px-3 py-1">
+                                <option>7天</option>
+                                <option>30天</option>
+                                <option>90天</option>
+                            </select>
+                        </div>
+                        <div class="h-48 flex items-end justify-between space-x-2">
+                            <div class="flex flex-col items-center space-y-2">
+                                <div class="w-8 bg-primary rounded-t" style="height: 60%"></div>
+                                <span class="text-xs text-text-secondary">周一</span>
+                            </div>
+                            <div class="flex flex-col items-center space-y-2">
+                                <div class="w-8 bg-primary rounded-t" style="height: 80%"></div>
+                                <span class="text-xs text-text-secondary">周二</span>
+                            </div>
+                            <div class="flex flex-col items-center space-y-2">
+                                <div class="w-8 bg-primary rounded-t" style="height: 45%"></div>
+                                <span class="text-xs text-text-secondary">周三</span>
+                            </div>
+                            <div class="flex flex-col items-center space-y-2">
+                                <div class="w-8 bg-primary rounded-t" style="height: 90%"></div>
+                                <span class="text-xs text-text-secondary">周四</span>
+                            </div>
+                            <div class="flex flex-col items-center space-y-2">
+                                <div class="w-8 bg-primary rounded-t" style="height: 75%"></div>
+                                <span class="text-xs text-text-secondary">周五</span>
+                            </div>
+                            <div class="flex flex-col items-center space-y-2">
+                                <div class="w-8 bg-primary rounded-t" style="height: 55%"></div>
+                                <span class="text-xs text-text-secondary">周六</span>
+                            </div>
+                            <div class="flex flex-col items-center space-y-2">
+                                <div class="w-8 bg-primary rounded-t" style="height: 70%"></div>
+                                <span class="text-xs text-text-secondary">周日</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 角色活跃度统计 -->
+                    <div id="character-activity-chart" class="bg-white rounded-xl p-6 shadow-card">
+                        <h3 class="font-medium text-text-primary mb-4">角色活跃度</h3>
+                        <div class="space-y-4">
+                            <div class="flex items-center justify-between">
+                                <div class="flex items-center space-x-3">
+                                    <div class="w-3 h-3 bg-primary rounded-full"></div>
+                                    <span class="text-sm font-medium">亚历克斯·陈</span>
+                                </div>
+                                <div class="flex items-center space-x-2">
+                                    <div class="w-24 bg-gray-200 rounded-full h-2">
+                                        <div class="bg-primary h-2 rounded-full" style="width: 85%"></div>
+                                    </div>
+                                    <span class="text-xs text-text-secondary">85%</span>
+                                </div>
+                            </div>
+                            <div class="flex items-center justify-between">
+                                <div class="flex items-center space-x-3">
+                                    <div class="w-3 h-3 bg-secondary rounded-full"></div>
+                                    <span class="text-sm font-medium">莉娜·沃克</span>
+                                </div>
+                                <div class="flex items-center space-x-2">
+                                    <div class="w-24 bg-gray-200 rounded-full h-2">
+                                        <div class="bg-secondary h-2 rounded-full" style="width: 72%"></div>
+                                    </div>
+                                    <span class="text-xs text-text-secondary">72%</span>
+                                </div>
+                            </div>
+                            <div class="flex items-center justify-between">
+                                <div class="flex items-center space-x-3">
+                                    <div class="w-3 h-3 bg-tertiary rounded-full"></div>
+                                    <span class="text-sm font-medium">马库斯·约翰逊</span>
+                                </div>
+                                <div class="flex items-center space-x-2">
+                                    <div class="w-24 bg-gray-200 rounded-full h-2">
+                                        <div class="bg-tertiary h-2 rounded-full" style="width: 45%"></div>
+                                    </div>
+                                    <span class="text-xs text-text-secondary">45%</span>
+                                </div>
+                            </div>
+                            <div class="flex items-center justify-between">
+                                <div class="flex items-center space-x-3">
+                                    <div class="w-3 h-3 bg-warning rounded-full"></div>
+                                    <span class="text-sm font-medium">伊芙·罗斯托娃</span>
+                                </div>
+                                <div class="flex items-center space-x-2">
+                                    <div class="w-24 bg-gray-200 rounded-full h-2">
+                                        <div class="bg-warning h-2 rounded-full" style="width: 38%"></div>
+                                    </div>
+                                    <span class="text-xs text-text-secondary">38%</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 最近操作区 -->
+            <section id="recent-activities" class="mb-8">
+                <h2 class="text-lg font-semibold text-text-primary mb-4">最近操作</h2>
+                <div class="bg-white rounded-xl shadow-card">
+                    <div class="p-6">
+                        <div class="space-y-4">
+                            <div class="flex items-center space-x-4 p-3 hover:bg-bg-secondary rounded-lg transition-colors cursor-pointer">
+                                <div class="w-10 h-10 bg-primary bg-opacity-10 rounded-lg flex items-center justify-center">
+                                    <i class="fas fa-edit text-primary"></i>
+                                </div>
+                                <div class="flex-1">
+                                    <p class="text-sm font-medium text-text-primary">完成了第15章的写作</p>
+                                    <p class="text-xs text-text-secondary">2小时前 · 新增2,340字</p>
+                                </div>
+                                <button class="text-primary hover:text-secondary text-sm">查看</button>
+                            </div>
+                            
+                            <div class="flex items-center space-x-4 p-3 hover:bg-bg-secondary rounded-lg transition-colors cursor-pointer">
+                                <div class="w-10 h-10 bg-secondary bg-opacity-10 rounded-lg flex items-center justify-center">
+                                    <i class="fas fa-user-plus text-secondary"></i>
+                                </div>
+                                <div class="flex-1">
+                                    <p class="text-sm font-medium text-text-primary">创建了新角色"伊芙·罗斯托娃"</p>
+                                    <p class="text-xs text-text-secondary">昨天 · 角色档案已完善</p>
+                                </div>
+                                <button class="text-primary hover:text-secondary text-sm">查看</button>
+                            </div>
+                            
+                            <div class="flex items-center space-x-4 p-3 hover:bg-bg-secondary rounded-lg transition-colors cursor-pointer">
+                                <div class="w-10 h-10 bg-tertiary bg-opacity-10 rounded-lg flex items-center justify-center">
+                                    <i class="fas fa-sitemap text-tertiary"></i>
+                                </div>
+                                <div class="flex-1">
+                                    <p class="text-sm font-medium text-text-primary">更新了故事线第三幕的关键情节点</p>
+                                    <p class="text-xs text-text-secondary">2天前 · 添加了3个新情节点</p>
+                                </div>
+                                <button class="text-primary hover:text-secondary text-sm">查看</button>
+                            </div>
+                            
+                            <div class="flex items-center space-x-4 p-3 hover:bg-bg-secondary rounded-lg transition-colors cursor-pointer">
+                                <div class="w-10 h-10 bg-success bg-opacity-10 rounded-lg flex items-center justify-center">
+                                    <i class="fas fa-check-circle text-success"></i>
+                                </div>
+                                <div class="flex-1">
+                                    <p class="text-sm font-medium text-text-primary">完成了本周写作目标</p>
+                                    <p class="text-xs text-text-secondary">3天前 · 目标: 8,000字 / 完成: 9,240字</p>
+                                </div>
+                                <button class="text-primary hover:text-secondary text-sm">查看</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 快速入口区 -->
+            <section id="quick-actions" class="mb-8">
+                <h2 class="text-lg font-semibold text-text-primary mb-4">快速入口</h2>
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    <!-- 创意生成 -->
+                    <a href="#" id="quick-idea" class="bg-white rounded-xl p-6 shadow-card card-hover transition-all duration-300 group">
+                        <div class="flex items-center space-x-4 mb-4">
+                            <div class="w-12 h-12 bg-primary bg-opacity-10 rounded-lg flex items-center justify-center group-hover:bg-primary group-hover:text-white transition-colors">
+                                <i class="fas fa-lightbulb text-xl"></i>
+                            </div>
+                            <div>
+                                <h3 class="font-medium text-text-primary">创意生成</h3>
+                                <p class="text-sm text-text-secondary">AI助力灵感激发</p>
+                            </div>
+                        </div>
+                        <p class="text-sm text-text-secondary mb-4">通过AI对话流快速生成故事创意、主题和梗概，突破创作瓶颈。</p>
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs text-text-secondary">上次使用: 2小时前</span>
+                            <i class="fas fa-arrow-right text-primary group-hover:text-secondary transition-colors"></i>
+                        </div>
+                    </a>
+
+                    <!-- 角色管理 -->
+                    <a href="#" id="quick-character" class="bg-white rounded-xl p-6 shadow-card card-hover transition-all duration-300 group">
+                        <div class="flex items-center space-x-4 mb-4">
+                            <div class="w-12 h-12 bg-secondary bg-opacity-10 rounded-lg flex items-center justify-center group-hover:bg-secondary group-hover:text-white transition-colors">
+                                <i class="fas fa-users text-xl"></i>
+                            </div>
+                            <div>
+                                <h3 class="font-medium text-text-primary">角色管理</h3>
+                                <p class="text-sm text-text-secondary">构建丰满角色档案</p>
+                            </div>
+                        </div>
+                        <p class="text-sm text-text-secondary mb-4">创建详细的角色档案，可视化角色关系，让你的角色更加立体生动。</p>
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs text-text-secondary">上次使用: 昨天</span>
+                            <i class="fas fa-arrow-right text-primary group-hover:text-secondary transition-colors"></i>
+                        </div>
+                    </a>
+
+                    <!-- 写作编辑器 -->
+                    <a href="#" id="quick-writing" class="bg-white rounded-xl p-6 shadow-card card-hover transition-all duration-300 group">
+                        <div class="flex items-center space-x-4 mb-4">
+                            <div class="w-12 h-12 bg-gradient-to-br from-primary to-secondary bg-opacity-10 rounded-lg flex items-center justify-center group-hover:from-primary group-hover:to-secondary group-hover:text-white transition-all duration-300 transform group-hover:scale-110">
+                                <i class="fas fa-edit text-xl"></i>
+                            </div>
+                            <div>
+                                <h3 class="font-medium text-text-primary">写作编辑器</h3>
+                                <p class="text-sm text-text-secondary">AI辅助写作</p>
+                            </div>
+                        </div>
+                        <p class="text-sm text-text-secondary mb-4">分屏写作体验，AI实时润色、情节建议，让写作更加流畅高效。</p>
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs text-text-secondary">上次使用: 2小时前</span>
+                            <i class="fas fa-arrow-right text-primary group-hover:text-secondary transition-colors"></i>
+                        </div>
+                    </a>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // 导航项点击效果
+            const navItems = document.querySelectorAll('.nav-item');
+            navItems.forEach(item => {
+                item.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    navItems.forEach(nav => nav.classList.remove('active'));
+                    this.classList.add('active');
+                });
+            });
+
+            // 简单的通知提示
+            function showNotification(message) {
+                const notification = document.createElement('div');
+                notification.className = 'fixed top-20 right-6 bg-success text-white px-4 py-2 rounded-lg shadow-lg z-50';
+                notification.textContent = message;
+                document.body.appendChild(notification);
+                
+                setTimeout(() => {
+                    notification.remove();
+                }, 3000);
+            }
+
+            // 新建项目按钮点击
+            document.querySelector('#new-project-btn').addEventListener('click', function() {
+                window.location.href = 'P-PROJECT_MANAGEMENT.html';
+            });
+
+            // 项目切换按钮点击
+            document.querySelector('#switch-project-btn').addEventListener('click', function() {
+                window.location.href = 'P-PROJECT_MANAGEMENT.html';
+            });
+
+            // 当前项目卡片点击
+            document.querySelector('#current-project').addEventListener('click', function() {
+                window.location.href = 'P-IDEA_GENERATION.html?projectId=project1';
+            });
+
+            // 项目概览卡片点击
+            document.querySelector('#word-count-card').addEventListener('click', function() {
+                window.location.href = 'P-DATA_ANALYTICS.html?projectId=project1';
+            });
+
+            document.querySelector('#chapter-progress-card').addEventListener('click', function() {
+                window.location.href = 'P-DATA_ANALYTICS.html?projectId=project1';
+            });
+
+            document.querySelector('#writing-days-card').addEventListener('click', function() {
+                window.location.href = 'P-DATA_ANALYTICS.html?projectId=project1';
+            });
+
+            document.querySelector('#project-status-card').addEventListener('click', function() {
+                window.location.href = 'P-GOAL_TRACKING.html?projectId=project1';
+            });
+
+            // 当前写作区域点击
+            document.querySelector('#current-writing .bg-white').addEventListener('click', function() {
+                window.location.href = 'P-WRITING_EDITOR.html?projectId=project1&chapterId=chapter16';
+            });
+
+            // 继续写作按钮点击
+            document.querySelector('#continue-writing-btn').addEventListener('click', function() {
+                window.location.href = 'P-WRITING_EDITOR.html?projectId=project1&chapterId=chapter16';
+            });
+
+            // 最近操作项点击
+            const activityItems = document.querySelectorAll('#recent-activities .cursor-pointer');
+            activityItems.forEach((item, index) => {
+                item.addEventListener('click', function() {
+                    switch(index) {
+                        case 0:
+                            window.location.href = 'P-WRITING_EDITOR.html?projectId=project1&chapterId=chapter15';
+                            break;
+                        case 1:
+                            window.location.href = 'P-CHARACTER_MANAGEMENT.html?projectId=project1&characterId=character4';
+                            break;
+                        case 2:
+                            window.location.href = 'P-PLOT_DESIGN.html?projectId=project1';
+                            break;
+                        case 3:
+                            window.location.href = 'P-GOAL_TRACKING.html?projectId=project1';
+                            break;
+                    }
+                });
+            });
+
+            // 快速入口点击
+            document.querySelector('#quick-idea').addEventListener('click', function(e) {
+                e.preventDefault();
+                window.location.href = 'P-IDEA_GENERATION.html?projectId=project1';
+            });
+
+            document.querySelector('#quick-character').addEventListener('click', function(e) {
+                e.preventDefault();
+                window.location.href = 'P-CHARACTER_MANAGEMENT.html?projectId=project1';
+            });
+
+            document.querySelector('#quick-writing').addEventListener('click', function(e) {
+                e.preventDefault();
+                window.location.href = 'P-WRITING_EDITOR.html?projectId=project1';
+            });
+
+            // 项目内导航点击
+            document.querySelector('#nav-idea').addEventListener('click', function(e) {
+                e.preventDefault();
+                window.location.href = 'P-IDEA_GENERATION.html?projectId=project1';
+            });
+
+            document.querySelector('#nav-character').addEventListener('click', function(e) {
+                e.preventDefault();
+                window.location.href = 'P-CHARACTER_MANAGEMENT.html?projectId=project1';
+            });
+
+            document.querySelector('#nav-plot').addEventListener('click', function(e) {
+                e.preventDefault();
+                window.location.href = 'P-PLOT_DESIGN.html?projectId=project1';
+            });
+
+            document.querySelector('#nav-scene').addEventListener('click', function(e) {
+                e.preventDefault();
+                window.location.href = 'P-SCENE_PLANNING.html?projectId=project1';
+            });
+
+            document.querySelector('#nav-writing').addEventListener('click', function(e) {
+                e.preventDefault();
+                window.location.href = 'P-WRITING_EDITOR.html?projectId=project1';
+            });
+
+            document.querySelector('#nav-review').addEventListener('click', function(e) {
+                e.preventDefault();
+                window.location.href = 'P-REVIEW_OPTIMIZATION.html?projectId=project1';
+            });
+
+            document.querySelector('#nav-goal').addEventListener('click', function(e) {
+                e.preventDefault();
+                window.location.href = 'P-GOAL_TRACKING.html?projectId=project1';
+            });
+
+            document.querySelector('#nav-collaboration').addEventListener('click', function(e) {
+                e.preventDefault();
+                window.location.href = 'P-COLLABORATION_SETTINGS.html?projectId=project1';
+            });
+
+            document.querySelector('#nav-share').addEventListener('click', function(e) {
+                e.preventDefault();
+                window.location.href = 'P-SHARE_WORK.html?projectId=project1';
+            });
+
+            document.querySelector('#nav-copyright').addEventListener('click', function(e) {
+                e.preventDefault();
+                window.location.href = 'P-COPYRIGHT_PROTECTION.html?projectId=project1';
+            });
+
+            // 全局功能导航点击
+            document.querySelector('#nav-inspiration').addEventListener('click', function(e) {
+                e.preventDefault();
+                window.location.href = 'P-INSPIRATION_COLLECTION.html';
+            });
+
+            document.querySelector('#nav-analytics').addEventListener('click', function(e) {
+                e.preventDefault();
+                window.location.href = 'P-DATA_ANALYTICS.html';
+            });
+
+            document.querySelector('#nav-templates').addEventListener('click', function(e) {
+                e.preventDefault();
+                window.location.href = 'P-TEMPLATE_MANAGEMENT.html';
+            });
+
+            document.querySelector('#nav-settings').addEventListener('click', function(e) {
+                e.preventDefault();
+                window.location.href = 'P-USER_SETTINGS.html';
+            });
+
+            // 通知按钮点击
+            document.querySelector('#notification-btn').addEventListener('click', function() {
+                showNotification('暂无新通知');
+            });
+
+            // 用户菜单点击
+            document.querySelector('#user-menu-btn').addEventListener('click', function() {
+                showNotification('用户菜单功能');
+            });
+
+            // 搜索框功能
+            document.querySelector('#global-search').addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') {
+                    showNotification('搜索功能');
+                }
+            });
+
+            // 趋势图表周期选择
+            document.querySelector('#trend-period').addEventListener('change', function() {
+                showNotification(`已切换到${this.value}视图`);
+            });
+        });
+    </script>
+</body>
+</html>

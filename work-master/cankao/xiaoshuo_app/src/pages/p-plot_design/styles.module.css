@@ -1,0 +1,78 @@
+
+
+.pageWrapper {
+  background-color: #f8fafc;
+  min-height: 100vh;
+}
+
+.sidebarTransition {
+  transition: all 0.3s ease-in-out;
+}
+
+.navItem:hover {
+  background-color: rgba(99, 102, 241, 0.1);
+  color: #6366f1;
+}
+
+.navItemActive {
+  background-color: #6366f1;
+  color: white;
+}
+
+.timelineLine {
+  background: linear-gradient(to bottom, #6366f1 0%, #8b5cf6 100%);
+}
+
+.plotPoint {
+  transition: all 0.3s ease;
+  cursor: pointer;
+}
+
+.plotPoint:hover {
+  transform: scale(1.1);
+  box-shadow: 0 4px 12px rgba(99, 102, 241, 0.3);
+}
+
+.plotPointChoice {
+  border: 3px solid #f59e0b;
+  position: relative;
+}
+
+.plotPointChoice::after {
+  content: '✦';
+  position: absolute;
+  top: -8px;
+  right: -8px;
+  background: #f59e0b;
+  color: white;
+  border-radius: 50%;
+  width: 20px;
+  height: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: bold;
+}
+
+.branchLine {
+  position: absolute;
+  background: #e2e8f0;
+  border-radius: 2px;
+}
+
+.conflictPath {
+  stroke-dasharray: 5,5;
+  animation: dash 2s linear infinite;
+}
+
+@keyframes dash {
+  to {
+    stroke-dashoffset: -10;
+  }
+}
+
+.modalBackdrop {
+  backdrop-filter: blur(4px);
+}
+

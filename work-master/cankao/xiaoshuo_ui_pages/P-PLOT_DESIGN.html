@@ -1,0 +1,816 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>墨境 - 故事线设计</title>
+    <script src="https://unpkg.byted-static.com/coze/space_ppt_lib/1.0.3-alpha.12/lib/tailwindcss.js"></script>
+    <script src="https://unpkg.byted-static.com/fortawesome/fontawesome-free/6.7.2/js/all.min.js" data-auto-replace-svg="nest"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#6366f1',
+                        secondary: '#8b5cf6',
+                        tertiary: '#06b6d4',
+                        success: '#10b981',
+                        danger: '#ef4444',
+                        warning: '#f59e0b',
+                        info: '#3b82f6',
+                        'text-primary': '#1f2937',
+                        'text-secondary': '#6b7280',
+                        'bg-primary': '#f8fafc',
+                        'bg-secondary': '#f1f5f9',
+                        'border-light': '#e2e8f0',
+                        'card-shadow': '0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06)'
+                    },
+                    boxShadow: {
+                        'card': '0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06)',
+                        'card-hover': '0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05)'
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        .sidebar-transition {
+            transition: all 0.3s ease-in-out;
+        }
+        
+        .nav-item:hover {
+            background-color: rgba(99, 102, 241, 0.1);
+            color: #6366f1;
+        }
+        
+        .nav-item.active {
+            background-color: #6366f1;
+            color: white;
+        }
+        
+        .timeline-line {
+            background: linear-gradient(to bottom, #6366f1 0%, #8b5cf6 100%);
+        }
+        
+        .plot-point {
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+        
+        .plot-point:hover {
+            transform: scale(1.1);
+            box-shadow: 0 4px 12px rgba(99, 102, 241, 0.3);
+        }
+        
+        .plot-point-choice {
+            border: 3px solid #f59e0b;
+        }
+        
+        .plot-point-choice::after {
+            content: '✦';
+            position: absolute;
+            top: -8px;
+            right: -8px;
+            background: #f59e0b;
+            color: white;
+            border-radius: 50%;
+            width: 20px;
+            height: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            font-weight: bold;
+        }
+        
+        .branch-line {
+            position: absolute;
+            background: #e2e8f0;
+            border-radius: 2px;
+        }
+        
+        .conflict-path {
+            stroke-dasharray: 5,5;
+            animation: dash 2s linear infinite;
+        }
+        
+        @keyframes dash {
+            to {
+                stroke-dashoffset: -10;
+            }
+        }
+        
+        .modal-backdrop {
+            backdrop-filter: blur(4px);
+        }
+    </style>
+</head>
+<body class="bg-bg-primary min-h-screen">
+    <!-- 顶部导航栏 -->
+    <header id="top-navbar" class="fixed top-0 left-0 right-0 bg-white border-b border-border-light h-16 z-50">
+        <div class="flex items-center justify-between h-full px-6">
+            <!-- Logo和品牌 -->
+            <div id="brand-section" class="flex items-center space-x-4">
+                <div id="logo" class="flex items-center space-x-2">
+                    <div class="w-8 h-8 bg-gradient-to-br from-primary to-secondary rounded-lg flex items-center justify-center">
+                        <i class="fas fa-feather-alt text-white text-sm"></i>
+                    </div>
+                    <span class="text-xl font-bold text-text-primary">墨境</span>
+                </div>
+            </div>
+            
+            <!-- 中央搜索框 -->
+            <div id="search-section" class="flex-1 max-w-md mx-8">
+                <div class="relative">
+                    <input 
+                        type="text" 
+                        id="global-search" 
+                        placeholder="搜索项目、角色、情节..." 
+                        class="w-full pl-10 pr-4 py-2 border border-border-light rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent"
+                    >
+                    <i class="fas fa-search absolute left-3 top-1/2 transform -translate-y-1/2 text-text-secondary"></i>
+                </div>
+            </div>
+            
+            <!-- 右侧操作区 -->
+            <div id="header-actions" class="flex items-center space-x-4">
+                <!-- 消息通知 -->
+                <button id="notification-btn" class="relative p-2 text-text-secondary hover:text-primary transition-colors">
+                    <i class="fas fa-bell text-lg"></i>
+                    <span class="absolute -top-1 -right-1 w-3 h-3 bg-danger rounded-full"></span>
+                </button>
+                
+                <!-- 用户头像和下拉菜单 -->
+                <div id="user-menu" class="relative">
+                    <button id="user-menu-btn" class="flex items-center space-x-2 p-1 rounded-lg hover:bg-bg-secondary transition-colors">
+                        <img 
+                            src="https://s.coze.cn/image/crhtNIBaKNA/" 
+                            alt="用户头像" 
+                            class="w-8 h-8 rounded-full"
+                            data-category="人物"
+                        >
+                        <span class="text-sm text-text-primary">张小明</span>
+                        <i class="fas fa-chevron-down text-xs text-text-secondary"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- 主布局容器 -->
+    <div id="main-layout" class="flex pt-16">
+        <!-- 左侧菜单 -->
+        <aside id="sidebar" class="fixed left-0 top-16 bottom-0 w-64 bg-white border-r border-border-light sidebar-transition z-40">
+            <div class="p-4">
+                <!-- 项目切换区域 -->
+                <div id="project-switcher" class="mb-6">
+                    <div class="flex items-center justify-between mb-3">
+                        <h3 class="text-sm font-medium text-text-secondary uppercase tracking-wide">当前项目</h3>
+                        <button id="switch-project-btn" class="text-primary hover:text-secondary transition-colors">
+                            <i class="fas fa-exchange-alt text-sm"></i>
+                        </button>
+                    </div>
+                    <div id="current-project" class="bg-gradient-to-r from-primary to-secondary text-white p-3 rounded-lg">
+                        <h4 class="font-medium">《星际迷航：新纪元》</h4>
+                        <p class="text-xs opacity-90 mt-1">科幻小说</p>
+                        <div class="mt-2 flex items-center justify-between">
+                            <span class="text-xs">进度: 65%</span>
+                            <i class="fas fa-chevron-right text-xs"></i>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- 项目内导航 -->
+                <nav id="project-navigation" class="mb-6">
+                    <h3 class="text-sm font-medium text-text-secondary uppercase tracking-wide mb-3">创作流程</h3>
+                    <ul class="space-y-1">
+                        <li><a href="#" id="nav-idea" class="nav-item flex items-center px-3 py-2 rounded-lg text-sm transition-colors">
+                            <i class="fas fa-lightbulb w-5 text-center mr-3"></i>
+                            创意生成
+                        </a></li>
+                        <li><a href="#" id="nav-character" class="nav-item flex items-center px-3 py-2 rounded-lg text-sm transition-colors">
+                            <i class="fas fa-users w-5 text-center mr-3"></i>
+                            角色管理
+                        </a></li>
+                        <li><a href="#" id="nav-plot" class="nav-item active flex items-center px-3 py-2 rounded-lg text-sm transition-colors">
+                            <i class="fas fa-sitemap w-5 text-center mr-3"></i>
+                            故事线设计
+                        </a></li>
+                        <li><a href="#" id="nav-scene" class="nav-item flex items-center px-3 py-2 rounded-lg text-sm transition-colors">
+                            <i class="fas fa-map-marked-alt w-5 text-center mr-3"></i>
+                            场景规划
+                        </a></li>
+                        <li><a href="#" id="nav-writing" class="nav-item flex items-center px-3 py-2 rounded-lg text-sm transition-colors">
+                            <i class="fas fa-edit w-5 text-center mr-3"></i>
+                            写作编辑器
+                        </a></li>
+                        <li><a href="#" id="nav-review" class="nav-item flex items-center px-3 py-2 rounded-lg text-sm transition-colors">
+                            <i class="fas fa-spell-check w-5 text-center mr-3"></i>
+                            审核优化
+                        </a></li>
+                    </ul>
+                </nav>
+                
+                <!-- 全局功能 -->
+                <nav id="global-navigation">
+                    <h3 class="text-sm font-medium text-text-secondary uppercase tracking-wide mb-3">全局功能</h3>
+                    <ul class="space-y-1">
+                        <li><a href="#" id="nav-inspiration" class="nav-item flex items-center px-3 py-2 rounded-lg text-sm transition-colors">
+                            <i class="fas fa-star w-5 text-center mr-3"></i>
+                            灵感收集
+                        </a></li>
+                        <li><a href="#" id="nav-analytics" class="nav-item flex items-center px-3 py-2 rounded-lg text-sm transition-colors">
+                            <i class="fas fa-chart-bar w-5 text-center mr-3"></i>
+                            数据分析
+                        </a></li>
+                        <li><a href="#" id="nav-templates" class="nav-item flex items-center px-3 py-2 rounded-lg text-sm transition-colors">
+                            <i class="fas fa-layer-group w-5 text-center mr-3"></i>
+                            模板管理
+                        </a></li>
+                        <li><a href="#" id="nav-settings" class="nav-item flex items-center px-3 py-2 rounded-lg text-sm transition-colors">
+                            <i class="fas fa-cog w-5 text-center mr-3"></i>
+                            用户设置
+                        </a></li>
+                    </ul>
+                </nav>
+            </div>
+        </aside>
+
+        <!-- 主内容区 -->
+        <main id="main-content" class="flex-1 ml-64 p-6">
+            <!-- 页面头部 -->
+            <div id="page-header" class="mb-8">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <h1 class="text-2xl font-bold text-text-primary mb-2">故事线设计</h1>
+                        <nav id="breadcrumb" class="text-sm text-text-secondary">
+                            <span>《星际迷航：新纪元》</span>
+                            <i class="fas fa-chevron-right mx-2"></i>
+                            <span>故事线设计</span>
+                        </nav>
+                    </div>
+                    <div class="flex items-center space-x-4">
+                        <!-- 叙事结构选择器 -->
+                        <select id="structure-selector" class="border border-border-light rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-primary">
+                            <option value="three-act">三幕式结构</option>
+                            <option value="hero-journey">英雄之旅</option>
+                            <option value="non-linear">非线性叙事</option>
+                            <option value="multi-perspective">多视角叙事</option>
+                            <option value="chapter-based">章节式结构</option>
+                        </select>
+                        <button id="add-plot-point-btn" class="bg-primary hover:bg-secondary text-white px-4 py-2 rounded-lg transition-colors flex items-center space-x-2">
+                            <i class="fas fa-plus"></i>
+                            <span>添加情节点</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 工具栏区域 -->
+            <div id="toolbar" class="bg-white rounded-xl shadow-card p-4 mb-6">
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center space-x-4">
+                        <button id="conflict-design-btn" class="flex items-center space-x-2 px-3 py-2 border border-border-light rounded-lg hover:bg-bg-secondary transition-colors">
+                            <i class="fas fa-exclamation-triangle text-warning"></i>
+                            <span class="text-sm">冲突设计</span>
+                        </button>
+                        <button id="turning-point-btn" class="flex items-center space-x-2 px-3 py-2 border border-border-light rounded-lg hover:bg-bg-secondary transition-colors">
+                            <i class="fas fa-magic text-tertiary"></i>
+                            <span class="text-sm">转折点安排</span>
+                        </button>
+                        <button id="choice-point-btn" class="flex items-center space-x-2 px-3 py-2 border border-border-light rounded-lg hover:bg-bg-secondary transition-colors">
+                            <i class="fas fa-random text-secondary"></i>
+                            <span class="text-sm">选择点设置</span>
+                        </button>
+                    </div>
+                    <div class="flex items-center space-x-2">
+                        <span class="text-sm text-text-secondary">情节点总数: </span>
+                        <span id="plot-point-count" class="text-sm font-medium text-text-primary">12</span>
+                        <span class="text-sm text-text-secondary">|</span>
+                        <span class="text-sm text-text-secondary">选择点: </span>
+                        <span id="choice-point-count" class="text-sm font-medium text-warning">2</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 时间线情节编辑器 -->
+            <section id="timeline-editor" class="bg-white rounded-xl shadow-card p-6 mb-8">
+                <h2 class="text-lg font-semibold text-text-primary mb-6">故事时间线</h2>
+                
+                <!-- 主要时间线 -->
+                <div id="main-timeline" class="relative">
+                    <!-- 第一幕 -->
+                    <div class="mb-8">
+                        <h3 class="text-md font-medium text-text-primary mb-4 flex items-center">
+                            <i class="fas fa-circle text-primary mr-2"></i>
+                            第一幕：启程
+                        </h3>
+                        <div class="relative ml-6">
+                            <!-- 时间线连接线 -->
+                            <div class="absolute left-0 top-0 bottom-0 w-0.5 timeline-line"></div>
+                            
+                            <!-- 情节点1 -->
+                            <div class="plot-point relative flex items-center mb-8 ml-4" data-plot-id="plot-1">
+                                <div class="absolute -left-6 w-4 h-4 bg-primary rounded-full border-2 border-white shadow-md"></div>
+                                <div class="bg-white border border-border-light rounded-lg p-4 min-w-80 shadow-sm hover:shadow-md transition-shadow">
+                                    <div class="flex items-center justify-between mb-2">
+                                        <h4 class="font-medium text-text-primary">主角登场</h4>
+                                        <span class="text-xs bg-primary bg-opacity-10 text-primary px-2 py-1 rounded-full">开端</span>
+                                    </div>
+                                    <p class="text-sm text-text-secondary mb-2">亚历克斯·陈在星际学院的最后一天，接到了一项危险的任务。</p>
+                                    <div class="flex items-center justify-between text-xs text-text-secondary">
+                                        <span>涉及角色: 亚历克斯·陈</span>
+                                        <button class="text-primary hover:text-secondary">编辑</button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- 情节点2 -->
+                            <div class="plot-point relative flex items-center mb-8 ml-4" data-plot-id="plot-2">
+                                <div class="absolute -left-6 w-4 h-4 bg-primary rounded-full border-2 border-white shadow-md"></div>
+                                <div class="bg-white border border-border-light rounded-lg p-4 min-w-80 shadow-sm hover:shadow-md transition-shadow">
+                                    <div class="flex items-center justify-between mb-2">
+                                        <h4 class="font-medium text-text-primary">任务分配</h4>
+                                        <span class="text-xs bg-secondary bg-opacity-10 text-secondary px-2 py-1 rounded-full">发展</span>
+                                    </div>
+                                    <p class="text-sm text-text-secondary mb-2">亚历克斯被分配到"远航者号"飞船，结识了莉娜·沃克。</p>
+                                    <div class="flex items-center justify-between text-xs text-text-secondary">
+                                        <span>涉及角色: 亚历克斯·陈, 莉娜·沃克</span>
+                                        <button class="text-primary hover:text-secondary">编辑</button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- 选择点1 -->
+                            <div class="plot-point plot-point-choice relative flex items-center mb-8 ml-4" data-plot-id="choice-1" data-is-choice="true">
+                                <div class="absolute -left-6 w-4 h-4 bg-warning rounded-full border-2 border-white shadow-md"></div>
+                                <div class="bg-white border-2 border-warning rounded-lg p-4 min-w-80 shadow-sm hover:shadow-md transition-shadow">
+                                    <div class="flex items-center justify-between mb-2">
+                                        <h4 class="font-medium text-text-primary">第一次选择</h4>
+                                        <span class="text-xs bg-warning bg-opacity-10 text-warning px-2 py-1 rounded-full">选择点</span>
+                                    </div>
+                                    <p class="text-sm text-text-secondary mb-2">飞船遭遇异常信号，亚历克斯需要决定是否偏离航线进行调查。</p>
+                                    <div class="flex items-center justify-between text-xs text-text-secondary mb-3">
+                                        <span>涉及角色: 亚历克斯·陈, 莉娜·沃克</span>
+                                        <button class="text-primary hover:text-secondary">编辑</button>
+                                    </div>
+                                    <!-- 选择选项 -->
+                                    <div class="space-y-2">
+                                        <div class="flex items-center space-x-2">
+                                            <div class="w-2 h-2 bg-success rounded-full"></div>
+                                            <span class="text-xs">选项A: 偏离航线调查 → 发现外星文明</span>
+                                        </div>
+                                        <div class="flex items-center space-x-2">
+                                            <div class="w-2 h-2 bg-danger rounded-full"></div>
+                                            <span class="text-xs">选项B: 按原计划航行 → 避开危险但错过机会</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 第二幕 -->
+                    <div class="mb-8">
+                        <h3 class="text-md font-medium text-text-primary mb-4 flex items-center">
+                            <i class="fas fa-circle text-secondary mr-2"></i>
+                            第二幕：挑战
+                        </h3>
+                        <div class="relative ml-6">
+                            <!-- 时间线连接线 -->
+                            <div class="absolute left-0 top-0 bottom-0 w-0.5 bg-secondary"></div>
+                            
+                            <!-- 情节点3 (选项A分支) -->
+                            <div class="plot-point relative flex items-center mb-8 ml-4" data-plot-id="plot-3" data-branch="A">
+                                <div class="absolute -left-6 w-4 h-4 bg-success rounded-full border-2 border-white shadow-md"></div>
+                                <div class="bg-white border border-success rounded-lg p-4 min-w-80 shadow-sm hover:shadow-md transition-shadow">
+                                    <div class="flex items-center justify-between mb-2">
+                                        <h4 class="font-medium text-text-primary">发现外星文明</h4>
+                                        <span class="text-xs bg-success bg-opacity-10 text-success px-2 py-1 rounded-full">分支A</span>
+                                    </div>
+                                    <p class="text-sm text-text-secondary mb-2">亚历克斯决定调查信号，发现了一个古老的外星文明遗迹。</p>
+                                    <div class="flex items-center justify-between text-xs text-text-secondary">
+                                        <span>涉及角色: 亚历克斯·陈, 莉娜·沃克</span>
+                                        <button class="text-primary hover:text-secondary">编辑</button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- 情节点4 (选项B分支) -->
+                            <div class="plot-point relative flex items-center mb-8 ml-4" data-plot-id="plot-4" data-branch="B">
+                                <div class="absolute -left-6 w-4 h-4 bg-danger rounded-full border-2 border-white shadow-md"></div>
+                                <div class="bg-white border border-danger rounded-lg p-4 min-w-80 shadow-sm hover:shadow-md transition-shadow">
+                                    <div class="flex items-center justify-between mb-2">
+                                        <h4 class="font-medium text-text-primary">遭遇海盗</h4>
+                                        <span class="text-xs bg-danger bg-opacity-10 text-danger px-2 py-1 rounded-full">分支B</span>
+                                    </div>
+                                    <p class="text-sm text-text-secondary mb-2">按原计划航行时遭遇太空海盗袭击，飞船受损严重。</p>
+                                    <div class="flex items-center justify-between text-xs text-text-secondary">
+                                        <span>涉及角色: 亚历克斯·陈, 莉娜·沃克</span>
+                                        <button class="text-primary hover:text-secondary">编辑</button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- 情节点5 -->
+                            <div class="plot-point relative flex items-center mb-8 ml-4" data-plot-id="plot-5">
+                                <div class="absolute -left-6 w-4 h-4 bg-secondary rounded-full border-2 border-white shadow-md"></div>
+                                <div class="bg-white border border-border-light rounded-lg p-4 min-w-80 shadow-sm hover:shadow-md transition-shadow">
+                                    <div class="flex items-center justify-between mb-2">
+                                        <h4 class="font-medium text-text-primary">团队危机</h4>
+                                        <span class="text-xs bg-secondary bg-opacity-10 text-secondary px-2 py-1 rounded-full">发展</span>
+                                    </div>
+                                    <p class="text-sm text-text-secondary mb-2">飞船引擎出现故障，团队内部出现分歧。</p>
+                                    <div class="flex items-center justify-between text-xs text-text-secondary">
+                                        <span>涉及角色: 亚历克斯·陈, 莉娜·沃克, 马库斯·约翰逊</span>
+                                        <button class="text-primary hover:text-secondary">编辑</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 第三幕 -->
+                    <div class="mb-8">
+                        <h3 class="text-md font-medium text-text-primary mb-4 flex items-center">
+                            <i class="fas fa-circle text-tertiary mr-2"></i>
+                            第三幕：解决
+                        </h3>
+                        <div class="relative ml-6">
+                            <!-- 时间线连接线 -->
+                            <div class="absolute left-0 top-0 bottom-0 w-0.5 bg-tertiary"></div>
+                            
+                            <!-- 选择点2 -->
+                            <div class="plot-point plot-point-choice relative flex items-center mb-8 ml-4" data-plot-id="choice-2" data-is-choice="true">
+                                <div class="absolute -left-6 w-4 h-4 bg-warning rounded-full border-2 border-white shadow-md"></div>
+                                <div class="bg-white border-2 border-warning rounded-lg p-4 min-w-80 shadow-sm hover:shadow-md transition-shadow">
+                                    <div class="flex items-center justify-between mb-2">
+                                        <h4 class="font-medium text-text-primary">最终抉择</h4>
+                                        <span class="text-xs bg-warning bg-opacity-10 text-warning px-2 py-1 rounded-full">选择点</span>
+                                    </div>
+                                    <p class="text-sm text-text-secondary mb-2">面对帝国舰队的围攻，亚历克斯必须做出最后的决定。</p>
+                                    <div class="flex items-center justify-between text-xs text-text-secondary mb-3">
+                                        <span>涉及角色: 亚历克斯·陈, 莉娜·沃克, 伊芙·罗斯托娃</span>
+                                        <button class="text-primary hover:text-secondary">编辑</button>
+                                    </div>
+                                    <!-- 选择选项 -->
+                                    <div class="space-y-2">
+                                        <div class="flex items-center space-x-2">
+                                            <div class="w-2 h-2 bg-success rounded-full"></div>
+                                            <span class="text-xs">选项A: 牺牲自己拯救团队</span>
+                                        </div>
+                                        <div class="flex items-center space-x-2">
+                                            <div class="w-2 h-2 bg-info rounded-full"></div>
+                                            <span class="text-xs">选项B: 与敌人谈判寻求和平</span>
+                                        </div>
+                                        <div class="flex items-center space-x-2">
+                                            <div class="w-2 h-2 bg-secondary rounded-full"></div>
+                                            <span class="text-xs">选项C: 启动秘密武器同归于尽</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- 情节点6 -->
+                            <div class="plot-point relative flex items-center mb-8 ml-4" data-plot-id="plot-6">
+                                <div class="absolute -left-6 w-4 h-4 bg-tertiary rounded-full border-2 border-white shadow-md"></div>
+                                <div class="bg-white border border-border-light rounded-lg p-4 min-w-80 shadow-sm hover:shadow-md transition-shadow">
+                                    <div class="flex items-center justify-between mb-2">
+                                        <h4 class="font-medium text-text-primary">高潮对决</h4>
+                                        <span class="text-xs bg-tertiary bg-opacity-10 text-tertiary px-2 py-1 rounded-full">高潮</span>
+                                    </div>
+                                    <p class="text-sm text-text-secondary mb-2">最终决战爆发，所有角色的命运在此交汇。</p>
+                                    <div class="flex items-center justify-between text-xs text-text-secondary">
+                                        <span>涉及角色: 所有主要角色</span>
+                                        <button class="text-primary hover:text-secondary">编辑</button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- 情节点7 -->
+                            <div class="plot-point relative flex items-center mb-8 ml-4" data-plot-id="plot-7">
+                                <div class="absolute -left-6 w-4 h-4 bg-success rounded-full border-2 border-white shadow-md"></div>
+                                <div class="bg-white border border-border-light rounded-lg p-4 min-w-80 shadow-sm hover:shadow-md transition-shadow">
+                                    <div class="flex items-center justify-between mb-2">
+                                        <h4 class="font-medium text-text-primary">结局</h4>
+                                        <span class="text-xs bg-success bg-opacity-10 text-success px-2 py-1 rounded-full">结局</span>
+                                    </div>
+                                    <p class="text-sm text-text-secondary mb-2">战争结束，新的星际秩序建立，角色们迎来新的开始。</p>
+                                    <div class="flex items-center justify-between text-xs text-text-secondary">
+                                        <span>涉及角色: 所有主要角色</span>
+                                        <button class="text-primary hover:text-secondary">编辑</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 冲突升级路径设计区 -->
+            <section id="conflict-path-designer" class="bg-white rounded-xl shadow-card p-6">
+                <h2 class="text-lg font-semibold text-text-primary mb-6">冲突升级路径</h2>
+                
+                <!-- 冲突路径可视化 -->
+                <div id="conflict-visualization" class="relative h-64 bg-bg-secondary rounded-lg p-4 mb-6">
+                    <svg id="conflict-svg" class="w-full h-full" viewBox="0 0 800 200">
+                        <!-- 主要冲突路径 -->
+                        <g id="main-conflict-path">
+                            <path d="M50 100 Q200 50 350 100 T650 100" stroke="#6366f1" stroke-width="3" fill="none" class="conflict-path"/>
+                            <circle cx="50" cy="100" r="8" fill="#6366f1"/>
+                            <circle cx="350" cy="100" r="8" fill="#6366f1"/>
+                            <circle cx="650" cy="100" r="8" fill="#6366f1"/>
+                            <text x="50" y="80" text-anchor="middle" class="text-sm fill-text-secondary">初始冲突</text>
+                            <text x="350" y="80" text-anchor="middle" class="text-sm fill-text-secondary">冲突升级</text>
+                            <text x="650" y="80" text-anchor="middle" class="text-sm fill-text-secondary">最终解决</text>
+                        </g>
+                        
+                        <!-- 分支A冲突路径 -->
+                        <g id="branch-a-path">
+                            <path d="M350 100 Q450 30 550 80" stroke="#10b981" stroke-width="2" fill="none" stroke-dasharray="3,3"/>
+                            <circle cx="550" cy="80" r="6" fill="#10b981"/>
+                            <text x="550" y="60" text-anchor="middle" class="text-xs fill-text-secondary">分支A解决</text>
+                        </g>
+                        
+                        <!-- 分支B冲突路径 -->
+                        <g id="branch-b-path">
+                            <path d="M350 100 Q450 170 550 120" stroke="#ef4444" stroke-width="2" fill="none" stroke-dasharray="3,3"/>
+                            <circle cx="550" cy="120" r="6" fill="#ef4444"/>
+                            <text x="550" y="140" text-anchor="middle" class="text-xs fill-text-secondary">分支B解决</text>
+                        </g>
+                    </svg>
+                </div>
+                
+                <!-- 冲突路径详情 -->
+                <div id="conflict-details" class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <div class="bg-bg-secondary rounded-lg p-4">
+                        <h3 class="font-medium text-text-primary mb-3 flex items-center">
+                            <i class="fas fa-fire text-primary mr-2"></i>
+                            主要冲突
+                        </h3>
+                        <ul class="space-y-2 text-sm text-text-secondary">
+                            <li>• 人类与帝国的星际战争</li>
+                            <li>• 亚历克斯的身份认同危机</li>
+                            <li>• 团队内部的信任问题</li>
+                        </ul>
+                    </div>
+                    
+                    <div class="bg-bg-secondary rounded-lg p-4">
+                        <h3 class="font-medium text-text-primary mb-3 flex items-center">
+                            <i class="fas fa-code-branch text-success mr-2"></i>
+                            分支A发展
+                        </h3>
+                        <ul class="space-y-2 text-sm text-text-secondary">
+                            <li>• 发现外星科技对抗帝国</li>
+                            <li>• 建立新的星际联盟</li>
+                            <li>• 和平解决冲突</li>
+                        </ul>
+                    </div>
+                    
+                    <div class="bg-bg-secondary rounded-lg p-4">
+                        <h3 class="font-medium text-text-primary mb-3 flex items-center">
+                            <i class="fas fa-exclamation-triangle text-danger mr-2"></i>
+                            分支B发展
+                        </h3>
+                        <ul class="space-y-2 text-sm text-text-secondary">
+                            <li>• 被迫使用禁术武器</li>
+                            <li>• 付出巨大代价获胜</li>
+                            <li>• 悲剧性结局</li>
+                        </ul>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- 添加/编辑情节点模态框 -->
+    <div id="plot-point-modal" class="fixed inset-0 bg-black bg-opacity-50 modal-backdrop hidden z-50 flex items-center justify-center">
+        <div class="bg-white rounded-xl shadow-xl max-w-md w-full mx-4 max-h-[90vh] overflow-y-auto">
+            <div class="p-6">
+                <div class="flex items-center justify-between mb-4">
+                    <h3 id="modal-title" class="text-lg font-semibold text-text-primary">添加情节点</h3>
+                    <button id="close-modal-btn" class="text-text-secondary hover:text-text-primary">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+                
+                <form id="plot-point-form" class="space-y-4">
+                    <div>
+                        <label for="plot-point-name" class="block text-sm font-medium text-text-primary mb-2">情节点名称</label>
+                        <input type="text" id="plot-point-name" name="name" class="w-full px-3 py-2 border border-border-light rounded-lg focus:outline-none focus:ring-2 focus:ring-primary" required>
+                    </div>
+                    
+                    <div>
+                        <label for="plot-point-description" class="block text-sm font-medium text-text-primary mb-2">情节点描述</label>
+                        <textarea id="plot-point-description" name="description" rows="3" class="w-full px-3 py-2 border border-border-light rounded-lg focus:outline-none focus:ring-2 focus:ring-primary" required></textarea>
+                    </div>
+                    
+                    <div>
+                        <label for="plot-point-characters" class="block text-sm font-medium text-text-primary mb-2">涉及角色</label>
+                        <select id="plot-point-characters" name="characters" multiple class="w-full px-3 py-2 border border-border-light rounded-lg focus:outline-none focus:ring-2 focus:ring-primary">
+                            <option value="alex">亚历克斯·陈</option>
+                            <option value="lena">莉娜·沃克</option>
+                            <option value="marcus">马库斯·约翰逊</option>
+                            <option value="eve">伊芙·罗斯托娃</option>
+                        </select>
+                        <p class="text-xs text-text-secondary mt-1">按住Ctrl键可多选</p>
+                    </div>
+                    
+                    <div>
+                        <label for="plot-point-type" class="block text-sm font-medium text-text-primary mb-2">情节点类型</label>
+                        <select id="plot-point-type" name="type" class="w-full px-3 py-2 border border-border-light rounded-lg focus:outline-none focus:ring-2 focus:ring-primary">
+                            <option value="normal">普通情节点</option>
+                            <option value="choice">选择点</option>
+                            <option value="turning">转折点</option>
+                        </select>
+                    </div>
+                    
+                    <div id="choice-options-section" class="hidden">
+                        <label class="block text-sm font-medium text-text-primary mb-2">选择选项</label>
+                        <div id="choice-options-container" class="space-y-2">
+                            <div class="flex items-center space-x-2">
+                                <input type="text" class="flex-1 px-3 py-2 border border-border-light rounded-lg focus:outline-none focus:ring-2 focus:ring-primary" placeholder="选项A">
+                                <button type="button" class="text-danger hover:text-red-700">
+                                    <i class="fas fa-trash"></i>
+                                </button>
+                            </div>
+                        </div>
+                        <button type="button" id="add-choice-option" class="mt-2 text-primary hover:text-secondary text-sm">
+                            <i class="fas fa-plus mr-1"></i>添加选项
+                        </button>
+                    </div>
+                    
+                    <div class="flex space-x-3 pt-4">
+                        <button type="button" id="cancel-plot-point" class="flex-1 px-4 py-2 border border-border-light rounded-lg text-text-secondary hover:bg-bg-secondary transition-colors">
+                            取消
+                        </button>
+                        <button type="submit" class="flex-1 px-4 py-2 bg-primary hover:bg-secondary text-white rounded-lg transition-colors">
+                            保存
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // 导航菜单点击事件
+            document.querySelector('#nav-idea').addEventListener('click', function(e) {
+                e.preventDefault();
+                window.location.href = 'P-IDEA_GENERATION.html';
+            });
+
+            document.querySelector('#nav-character').addEventListener('click', function(e) {
+                e.preventDefault();
+                window.location.href = 'P-CHARACTER_MANAGEMENT.html';
+            });
+
+            document.querySelector('#nav-scene').addEventListener('click', function(e) {
+                e.preventDefault();
+                window.location.href = 'P-SCENE_PLANNING.html';
+            });
+
+            document.querySelector('#nav-writing').addEventListener('click', function(e) {
+                e.preventDefault();
+                window.location.href = 'P-WRITING_EDITOR.html';
+            });
+
+            document.querySelector('#nav-review').addEventListener('click', function(e) {
+                e.preventDefault();
+                window.location.href = 'P-REVIEW_OPTIMIZATION.html';
+            });
+
+            document.querySelector('#nav-inspiration').addEventListener('click', function(e) {
+                e.preventDefault();
+                window.location.href = 'P-INSPIRATION_COLLECTION.html';
+            });
+
+            document.querySelector('#nav-analytics').addEventListener('click', function(e) {
+                e.preventDefault();
+                window.location.href = 'P-DATA_ANALYTICS.html';
+            });
+
+            document.querySelector('#nav-templates').addEventListener('click', function(e) {
+                e.preventDefault();
+                window.location.href = 'P-TEMPLATE_MANAGEMENT.html';
+            });
+
+            document.querySelector('#nav-settings').addEventListener('click', function(e) {
+                e.preventDefault();
+                window.location.href = 'P-USER_SETTINGS.html';
+            });
+
+            // 叙事结构选择器变化事件
+            document.querySelector('#structure-selector').addEventListener('change', function() {
+                console.log('叙事结构已更改为:', this.value);
+                // 这里可以添加重新渲染时间线的逻辑
+            });
+
+            // 添加情节点按钮点击事件
+            document.querySelector('#add-plot-point-btn').addEventListener('click', function() {
+                document.querySelector('#modal-title').textContent = '添加情节点';
+                document.querySelector('#plot-point-form').reset();
+                document.querySelector('#choice-options-section').classList.add('hidden');
+                document.querySelector('#plot-point-modal').classList.remove('hidden');
+            });
+
+            // 情节点点击事件
+            document.querySelectorAll('.plot-point').forEach(point => {
+                point.addEventListener('click', function() {
+                    const plotId = this.dataset.plotId;
+                    const isChoice = this.dataset.isChoice === 'true';
+                    
+                    document.querySelector('#modal-title').textContent = '编辑情节点';
+                    // 这里可以根据plotId加载情节点数据
+                    if (isChoice) {
+                        document.querySelector('#choice-options-section').classList.remove('hidden');
+                    } else {
+                        document.querySelector('#choice-options-section').classList.add('hidden');
+                    }
+                    document.querySelector('#plot-point-modal').classList.remove('hidden');
+                });
+            });
+
+            // 情节点类型变化事件
+            document.querySelector('#plot-point-type').addEventListener('change', function() {
+                const choiceSection = document.querySelector('#choice-options-section');
+                if (this.value === 'choice') {
+                    choiceSection.classList.remove('hidden');
+                } else {
+                    choiceSection.classList.add('hidden');
+                }
+            });
+
+            // 添加选择选项
+            document.querySelector('#add-choice-option').addEventListener('click', function() {
+                const container = document.querySelector('#choice-options-container');
+                const optionDiv = document.createElement('div');
+                optionDiv.className = 'flex items-center space-x-2';
+                optionDiv.innerHTML = `
+                    <input type="text" class="flex-1 px-3 py-2 border border-border-light rounded-lg focus:outline-none focus:ring-2 focus:ring-primary" placeholder="选项">
+                    <button type="button" class="text-danger hover:text-red-700">
+                        <i class="fas fa-trash"></i>
+                    </button>
+                `;
+                container.appendChild(optionDiv);
+                
+                // 添加删除事件
+                optionDiv.querySelector('button').addEventListener('click', function() {
+                    optionDiv.remove();
+                });
+            });
+
+            // 关闭模态框
+            document.querySelector('#close-modal-btn').addEventListener('click', function() {
+                document.querySelector('#plot-point-modal').classList.add('hidden');
+            });
+
+            document.querySelector('#cancel-plot-point').addEventListener('click', function() {
+                document.querySelector('#plot-point-modal').classList.add('hidden');
+            });
+
+            // 情节点表单提交
+            document.querySelector('#plot-point-form').addEventListener('submit', function(e) {
+                e.preventDefault();
+                console.log('情节点已保存');
+                document.querySelector('#plot-point-modal').classList.add('hidden');
+                // 这里可以添加保存情节点的逻辑
+            });
+
+            // 冲突设计按钮
+            document.querySelector('#conflict-design-btn').addEventListener('click', function() {
+                console.log('打开冲突设计工具');
+                // 这里可以添加冲突设计功能
+            });
+
+            // 转折点安排按钮
+            document.querySelector('#turning-point-btn').addEventListener('click', function() {
+                console.log('打开转折点安排工具');
+                // 这里可以添加转折点安排功能
+            });
+
+            // 选择点设置按钮
+            document.querySelector('#choice-point-btn').addEventListener('click', function() {
+                console.log('打开选择点设置工具');
+                // 这里可以添加选择点设置功能
+            });
+
+            // 模态框外部点击关闭
+            document.querySelector('#plot-point-modal').addEventListener('click', function(e) {
+                if (e.target === this) {
+                    this.classList.add('hidden');
+                }
+            });
+
+            // 冲突路径可视化交互
+            document.querySelectorAll('#conflict-svg circle').forEach(circle => {
+                circle.addEventListener('click', function() {
+                    console.log('点击冲突路径节点:', this.getAttribute('cx'), this.getAttribute('cy'));
+                    // 这里可以添加冲突路径节点的详细信息展示
+                });
+            });
+        });
+    </script>
+</body>
+</html>

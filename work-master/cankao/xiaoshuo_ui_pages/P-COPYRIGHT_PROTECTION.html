@@ -1,0 +1,706 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>版权保护 - 墨境</title>
+    <script src="https://unpkg.byted-static.com/coze/space_ppt_lib/1.0.3-alpha.12/lib/tailwindcss.js"></script>
+    <script src="https://unpkg.byted-static.com/fortawesome/fontawesome-free/6.7.2/js/all.min.js" data-auto-replace-svg="nest"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#6366f1',
+                        secondary: '#8b5cf6',
+                        tertiary: '#06b6d4',
+                        success: '#10b981',
+                        danger: '#ef4444',
+                        warning: '#f59e0b',
+                        info: '#3b82f6',
+                        'text-primary': '#1f2937',
+                        'text-secondary': '#6b7280',
+                        'bg-primary': '#f8fafc',
+                        'bg-secondary': '#f1f5f9',
+                        'border-light': '#e2e8f0',
+                        'card-shadow': '0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06)'
+                    },
+                    boxShadow: {
+                        'card': '0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06)',
+                        'card-hover': '0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05)'
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        .sidebar-transition {
+            transition: all 0.3s ease-in-out;
+        }
+        
+        .card-hover:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+        }
+        
+        .nav-item:hover {
+            background-color: rgba(99, 102, 241, 0.1);
+            color: #6366f1;
+        }
+        
+        .nav-item.active {
+            background-color: #6366f1;
+            color: white;
+        }
+        
+        .copyright-card {
+            background: linear-gradient(135deg, #ffffff 0%, #f8fafc 100%);
+            border: 1px solid #e2e8f0;
+        }
+        
+        .timestamp-badge {
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+        }
+        
+        .copy-success {
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+        }
+    </style>
+</head>
+<body class="bg-bg-primary min-h-screen">
+    <!-- 顶部导航栏 -->
+    <header id="top-navbar" class="fixed top-0 left-0 right-0 bg-white border-b border-border-light h-16 z-50">
+        <div class="flex items-center justify-between h-full px-6">
+            <!-- Logo和品牌 -->
+            <div id="brand-section" class="flex items-center space-x-4">
+                <div id="logo" class="flex items-center space-x-2">
+                    <div class="w-8 h-8 bg-gradient-to-br from-primary to-secondary rounded-lg flex items-center justify-center">
+                        <i class="fas fa-feather-alt text-white text-sm"></i>
+                    </div>
+                    <span class="text-xl font-bold text-text-primary">墨境</span>
+                </div>
+            </div>
+            
+            <!-- 中央搜索框 -->
+            <div id="search-section" class="flex-1 max-w-md mx-8">
+                <div class="relative">
+                    <input 
+                        type="text" 
+                        id="global-search" 
+                        placeholder="搜索项目、角色、情节..." 
+                        class="w-full pl-10 pr-4 py-2 border border-border-light rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent"
+                    >
+                    <i class="fas fa-search absolute left-3 top-1/2 transform -translate-y-1/2 text-text-secondary"></i>
+                </div>
+            </div>
+            
+            <!-- 右侧操作区 -->
+            <div id="header-actions" class="flex items-center space-x-4">
+                <!-- 消息通知 -->
+                <button id="notification-btn" class="relative p-2 text-text-secondary hover:text-primary transition-colors">
+                    <i class="fas fa-bell text-lg"></i>
+                    <span class="absolute -top-1 -right-1 w-3 h-3 bg-danger rounded-full"></span>
+                </button>
+                
+                <!-- 用户头像和下拉菜单 -->
+                <div id="user-menu" class="relative">
+                    <button id="user-menu-btn" class="flex items-center space-x-2 p-1 rounded-lg hover:bg-bg-secondary transition-colors">
+                        <img 
+                            src="https://s.coze.cn/image/LpLtUj0_oy4/" 
+                            alt="用户头像" 
+                            class="w-8 h-8 rounded-full"
+                            data-category="人物"
+                        >
+                        <span class="text-sm text-text-primary">张小明</span>
+                        <i class="fas fa-chevron-down text-xs text-text-secondary"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- 主布局容器 -->
+    <div id="main-layout" class="flex pt-16">
+        <!-- 左侧菜单 -->
+        <aside id="sidebar" class="fixed left-0 top-16 bottom-0 w-64 bg-white border-r border-border-light sidebar-transition z-40">
+            <div class="p-4">
+                <!-- 项目切换区域 -->
+                <div id="project-switcher" class="mb-6">
+                    <div class="flex items-center justify-between mb-3">
+                        <h3 class="text-sm font-medium text-text-secondary uppercase tracking-wide">当前项目</h3>
+                        <button id="switch-project-btn" class="text-primary hover:text-secondary transition-colors">
+                            <i class="fas fa-exchange-alt text-sm"></i>
+                        </button>
+                    </div>
+                    <div id="current-project" class="bg-gradient-to-r from-primary to-secondary text-white p-3 rounded-lg">
+                        <h4 class="font-medium">《星际迷航：新纪元》</h4>
+                        <p class="text-xs opacity-90 mt-1">科幻小说</p>
+                        <div class="mt-2 flex items-center justify-between">
+                            <span class="text-xs">进度: 65%</span>
+                            <i class="fas fa-chevron-right text-xs"></i>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- 项目内导航 -->
+                <nav id="project-navigation" class="mb-6">
+                    <h3 class="text-sm font-medium text-text-secondary uppercase tracking-wide mb-3">创作流程</h3>
+                    <ul class="space-y-1">
+                        <li><a href="#" id="nav-idea" class="nav-item flex items-center px-3 py-2 rounded-lg text-sm transition-colors">
+                            <i class="fas fa-lightbulb w-5 text-center mr-3"></i>
+                            创意生成
+                        </a></li>
+                        <li><a href="#" id="nav-character" class="nav-item flex items-center px-3 py-2 rounded-lg text-sm transition-colors">
+                            <i class="fas fa-users w-5 text-center mr-3"></i>
+                            角色管理
+                        </a></li>
+                        <li><a href="#" id="nav-plot" class="nav-item flex items-center px-3 py-2 rounded-lg text-sm transition-colors">
+                            <i class="fas fa-sitemap w-5 text-center mr-3"></i>
+                            故事线设计
+                        </a></li>
+                        <li><a href="#" id="nav-scene" class="nav-item flex items-center px-3 py-2 rounded-lg text-sm transition-colors">
+                            <i class="fas fa-map-marked-alt w-5 text-center mr-3"></i>
+                            场景规划
+                        </a></li>
+                        <li><a href="#" id="nav-writing" class="nav-item flex items-center px-3 py-2 rounded-lg text-sm transition-colors">
+                            <i class="fas fa-edit w-5 text-center mr-3"></i>
+                            写作编辑器
+                        </a></li>
+                        <li><a href="#" id="nav-review" class="nav-item flex items-center px-3 py-2 rounded-lg text-sm transition-colors">
+                            <i class="fas fa-spell-check w-5 text-center mr-3"></i>
+                            审核优化
+                        </a></li>
+                        <li><a href="#" id="nav-goal" class="nav-item flex items-center px-3 py-2 rounded-lg text-sm transition-colors">
+                            <i class="fas fa-target w-5 text-center mr-3"></i>
+                            创作目标
+                        </a></li>
+                        <li><a href="#" id="nav-collaboration" class="nav-item flex items-center px-3 py-2 rounded-lg text-sm transition-colors">
+                            <i class="fas fa-users-cog w-5 text-center mr-3"></i>
+                            协作设置
+                        </a></li>
+                        <li><a href="#" id="nav-share" class="nav-item flex items-center px-3 py-2 rounded-lg text-sm transition-colors">
+                            <i class="fas fa-share-alt w-5 text-center mr-3"></i>
+                            作品分享
+                        </a></li>
+                        <li><a href="#" id="nav-copyright" class="nav-item active flex items-center px-3 py-2 rounded-lg text-sm transition-colors">
+                            <i class="fas fa-shield-alt w-5 text-center mr-3"></i>
+                            版权保护
+                        </a></li>
+                    </ul>
+                </nav>
+                
+                <!-- 全局功能 -->
+                <nav id="global-navigation">
+                    <h3 class="text-sm font-medium text-text-secondary uppercase tracking-wide mb-3">全局功能</h3>
+                    <ul class="space-y-1">
+                        <li><a href="#" id="nav-inspiration" class="nav-item flex items-center px-3 py-2 rounded-lg text-sm transition-colors">
+                            <i class="fas fa-star w-5 text-center mr-3"></i>
+                            灵感收集
+                        </a></li>
+                        <li><a href="#" id="nav-analytics" class="nav-item flex items-center px-3 py-2 rounded-lg text-sm transition-colors">
+                            <i class="fas fa-chart-bar w-5 text-center mr-3"></i>
+                            数据分析
+                        </a></li>
+                        <li><a href="#" id="nav-templates" class="nav-item flex items-center px-3 py-2 rounded-lg text-sm transition-colors">
+                            <i class="fas fa-layer-group w-5 text-center mr-3"></i>
+                            模板管理
+                        </a></li>
+                        <li><a href="#" id="nav-settings" class="nav-item flex items-center px-3 py-2 rounded-lg text-sm transition-colors">
+                            <i class="fas fa-cog w-5 text-center mr-3"></i>
+                            用户设置
+                        </a></li>
+                    </ul>
+                </nav>
+            </div>
+        </aside>
+
+        <!-- 主内容区 -->
+        <main id="main-content" class="flex-1 ml-64 p-6">
+            <!-- 页面头部 -->
+            <div id="page-header" class="mb-8">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <h1 class="text-2xl font-bold text-text-primary mb-2">版权保护</h1>
+                        <nav id="breadcrumb" class="text-sm text-text-secondary">
+                            <span>《星际迷航：新纪元》</span>
+                            <i class="fas fa-chevron-right mx-2"></i>
+                            <span>版权保护</span>
+                        </nav>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 创作时间戳证明区 -->
+            <section id="timestamp-proof" class="mb-8">
+                <div class="copyright-card rounded-xl p-6 shadow-card">
+                    <div class="flex items-center justify-between mb-6">
+                        <div class="flex items-center space-x-3">
+                            <div class="w-12 h-12 bg-success bg-opacity-10 rounded-lg flex items-center justify-center">
+                                <i class="fas fa-clock text-success text-xl"></i>
+                            </div>
+                            <div>
+                                <h2 class="text-lg font-semibold text-text-primary">创作时间戳证明</h2>
+                                <p class="text-sm text-text-secondary">自动记录作品的创建和修改时间</p>
+                            </div>
+                        </div>
+                        <div class="timestamp-badge text-white px-4 py-2 rounded-lg text-sm font-medium">
+                            <i class="fas fa-check-circle mr-2"></i>
+                            已认证
+                        </div>
+                    </div>
+                    
+                    <div class="space-y-4">
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div class="bg-bg-secondary rounded-lg p-4">
+                                <h3 class="text-sm font-medium text-text-primary mb-2">首次创建时间</h3>
+                                <p class="text-lg font-semibold text-text-primary">2024年1月15日 10:30:25</p>
+                                <p class="text-xs text-text-secondary mt-1">UTC+8</p>
+                            </div>
+                            <div class="bg-bg-secondary rounded-lg p-4">
+                                <h3 class="text-sm font-medium text-text-primary mb-2">最后修改时间</h3>
+                                <p class="text-lg font-semibold text-text-primary">2024年2月20日 14:22:18</p>
+                                <p class="text-xs text-text-secondary mt-1">UTC+8</p>
+                            </div>
+                        </div>
+                        
+                        <div class="bg-bg-secondary rounded-lg p-4">
+                            <h3 class="text-sm font-medium text-text-primary mb-2">区块链时间戳</h3>
+                            <p class="text-sm text-text-secondary mb-3">
+                                作品已通过区块链技术进行时间戳认证，确保创作时间的真实性和不可篡改性。
+                            </p>
+                            <div class="bg-white rounded-lg p-3 font-mono text-sm text-text-primary overflow-x-auto">
+                                0x7a9f3d5c8e2b1a4f6e8c9d0e1f2a3b4c5d6e7f8a9b0c1d2e3f4a5b6c7d8e9f0a
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="flex items-center justify-end space-x-3 mt-6">
+                        <button id="view-timestamp-details-btn" class="bg-white border border-border-light text-text-primary px-4 py-2 rounded-lg hover:bg-bg-secondary transition-colors flex items-center space-x-2">
+                            <i class="fas fa-eye"></i>
+                            <span>查看详情</span>
+                        </button>
+                        <button id="download-proof-btn" class="bg-success hover:bg-green-600 text-white px-4 py-2 rounded-lg transition-colors flex items-center space-x-2">
+                            <i class="fas fa-download"></i>
+                            <span>下载证明</span>
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 版权声明模板区 -->
+            <section id="copyright-statement" class="mb-8">
+                <div class="copyright-card rounded-xl p-6 shadow-card">
+                    <div class="flex items-center space-x-3 mb-6">
+                        <div class="w-12 h-12 bg-primary bg-opacity-10 rounded-lg flex items-center justify-center">
+                            <i class="fas fa-file-contract text-primary text-xl"></i>
+                        </div>
+                        <div>
+                            <h2 class="text-lg font-semibold text-text-primary">版权声明模板</h2>
+                            <p class="text-sm text-text-secondary">标准的版权声明模板，可根据需要修改</p>
+                        </div>
+                    </div>
+                    
+                    <div class="bg-white rounded-lg border border-border-light p-4 mb-4">
+                        <div class="flex items-center justify-between mb-3">
+                            <h3 class="text-sm font-medium text-text-primary">标准版权声明</h3>
+                            <button id="copy-statement-btn" class="bg-primary hover:bg-secondary text-white px-3 py-1 rounded-lg text-sm flex items-center space-x-2">
+                                <i class="fas fa-copy"></i>
+                                <span>复制</span>
+                            </button>
+                        </div>
+                        <textarea 
+                            id="copyright-template"
+                            readonly
+                            class="w-full h-32 p-3 border border-border-light rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent font-mono text-sm resize-none"
+                        >版权声明
+
+《星际迷航：新纪元》
+作者：张小明
+
+版权所有 © 2024 张小明。保留所有权利。
+
+本作品受版权法保护，未经作者明确书面同意，不得以任何形式复制、分发、修改或商业使用本作品的任何部分。
+
+创作时间：2024年1月15日
+最后更新：2024年2月20日
+
+联系邮箱：zhangxiaoming@example.com</textarea>
+                    </div>
+                    
+                    <div class="bg-info bg-opacity-10 border border-info border-opacity-20 rounded-lg p-4">
+                        <div class="flex items-start space-x-3">
+                            <i class="fas fa-info-circle text-info mt-1"></i>
+                            <div>
+                                <h4 class="text-sm font-medium text-info mb-1">使用说明</h4>
+                                <ul class="text-sm text-text-secondary space-y-1">
+                                    <li>• 复制此声明到您的作品中</li>
+                                    <li>• 可根据需要修改联系方式和其他信息</li>
+                                    <li>• 建议在作品开头或结尾包含此声明</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 作品登记指引区 -->
+            <section id="registration-guide" class="mb-8">
+                <div class="copyright-card rounded-xl p-6 shadow-card">
+                    <div class="flex items-center space-x-3 mb-6">
+                        <div class="w-12 h-12 bg-warning bg-opacity-10 rounded-lg flex items-center justify-center">
+                            <i class="fas fa-graduation-cap text-warning text-xl"></i>
+                        </div>
+                        <div>
+                            <h2 class="text-lg font-semibold text-text-primary">作品登记指引</h2>
+                            <p class="text-sm text-text-secondary">了解版权登记流程和相关信息</p>
+                        </div>
+                    </div>
+                    
+                    <div class="space-y-6">
+                        <!-- 登记流程 -->
+                        <div>
+                            <h3 class="text-md font-medium text-text-primary mb-4">版权登记流程</h3>
+                            <div class="space-y-4">
+                                <div class="flex items-start space-x-4">
+                                    <div class="w-8 h-8 bg-primary text-white rounded-full flex items-center justify-center text-sm font-medium">1</div>
+                                    <div class="flex-1">
+                                        <h4 class="text-sm font-medium text-text-primary">准备材料</h4>
+                                        <p class="text-sm text-text-secondary mt-1">准备作品样本、身份证明、权利归属证明等材料</p>
+                                    </div>
+                                </div>
+                                <div class="flex items-start space-x-4">
+                                    <div class="w-8 h-8 bg-primary text-white rounded-full flex items-center justify-center text-sm font-medium">2</div>
+                                    <div class="flex-1">
+                                        <h4 class="text-sm font-medium text-text-primary">在线申请</h4>
+                                        <p class="text-sm text-text-secondary mt-1">通过版权局官网或代理机构提交登记申请</p>
+                                    </div>
+                                </div>
+                                <div class="flex items-start space-x-4">
+                                    <div class="w-8 h-8 bg-primary text-white rounded-full flex items-center justify-center text-sm font-medium">3</div>
+                                    <div class="flex-1">
+                                        <h4 class="text-sm font-medium text-text-primary">缴纳费用</h4>
+                                        <p class="text-sm text-text-secondary mt-1">根据作品类型缴纳相应的登记费用</p>
+                                    </div>
+                                </div>
+                                <div class="flex items-start space-x-4">
+                                    <div class="w-8 h-8 bg-primary text-white rounded-full flex items-center justify-center text-sm font-medium">4</div>
+                                    <div class="flex-1">
+                                        <h4 class="text-sm font-medium text-text-primary">审核发证</h4>
+                                        <p class="text-sm text-text-secondary mt-1">版权局审核通过后颁发登记证书</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- 官方链接 -->
+                        <div>
+                            <h3 class="text-md font-medium text-text-primary mb-4">官方登记平台</h3>
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <a href="#" id="copyright-office-link" class="bg-white border border-border-light rounded-lg p-4 hover:border-primary hover:shadow-md transition-all duration-300 flex items-center space-x-3 group">
+                                    <div class="w-10 h-10 bg-primary bg-opacity-10 rounded-lg flex items-center justify-center group-hover:bg-primary group-hover:text-white transition-colors">
+                                        <i class="fas fa-globe text-lg"></i>
+                                    </div>
+                                    <div class="flex-1">
+                                        <h4 class="text-sm font-medium text-text-primary">中国版权保护中心</h4>
+                                        <p class="text-xs text-text-secondary">官方版权登记平台</p>
+                                    </div>
+                                    <i class="fas fa-external-link-alt text-text-secondary group-hover:text-primary transition-colors"></i>
+                                </a>
+                                
+                                <a href="#" id="digital-copyright-link" class="bg-white border border-border-light rounded-lg p-4 hover:border-primary hover:shadow-md transition-all duration-300 flex items-center space-x-3 group">
+                                    <div class="w-10 h-10 bg-secondary bg-opacity-10 rounded-lg flex items-center justify-center group-hover:bg-secondary group-hover:text-white transition-colors">
+                                        <i class="fas fa-laptop text-lg"></i>
+                                    </div>
+                                    <div class="flex-1">
+                                        <h4 class="text-sm font-medium text-text-primary">数字版权登记</h4>
+                                        <p class="text-xs text-text-secondary">在线快速登记服务</p>
+                                    </div>
+                                    <i class="fas fa-external-link-alt text-text-secondary group-hover:text-primary transition-colors"></i>
+                                </a>
+                            </div>
+                        </div>
+                        
+                        <!-- 常见问题 -->
+                        <div>
+                            <h3 class="text-md font-medium text-text-primary mb-4">常见问题</h3>
+                            <div class="space-y-3">
+                                <div class="bg-bg-secondary rounded-lg p-4">
+                                    <h4 class="text-sm font-medium text-text-primary mb-2">Q: 版权登记需要多长时间？</h4>
+                                    <p class="text-sm text-text-secondary">A: 一般情况下，版权登记审核周期为30-60个工作日，具体时间可能因作品类型和申请量有所不同。</p>
+                                </div>
+                                <div class="bg-bg-secondary rounded-lg p-4">
+                                    <h4 class="text-sm font-medium text-text-primary mb-2">Q: 登记费用是多少？</h4>
+                                    <p class="text-sm text-text-secondary">A: 文字作品登记费用通常在300-500元之间，具体费用请参考官方最新标准。</p>
+                                </div>
+                                <div class="bg-bg-secondary rounded-lg p-4">
+                                    <h4 class="text-sm font-medium text-text-primary mb-2">Q: 未登记的作品受版权保护吗？</h4>
+                                    <p class="text-sm text-text-secondary">A: 是的，作品自创作完成之日起自动获得版权保护，但登记可以提供更有力的权利证明。</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- 时间戳详情模态框 -->
+    <div id="timestamp-modal" class="fixed inset-0 bg-black bg-opacity-50 z-50 hidden">
+        <div class="flex items-center justify-center min-h-screen p-4">
+            <div class="bg-white rounded-xl p-6 max-w-2xl w-full max-h-[80vh] overflow-y-auto">
+                <div class="flex items-center justify-between mb-4">
+                    <h3 class="text-lg font-semibold text-text-primary">时间戳详情</h3>
+                    <button id="close-timestamp-modal" class="text-text-secondary hover:text-text-primary transition-colors">
+                        <i class="fas fa-times text-xl"></i>
+                    </button>
+                </div>
+                
+                <div class="space-y-4">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div class="bg-bg-secondary rounded-lg p-4">
+                            <h4 class="text-sm font-medium text-text-secondary">项目名称</h4>
+                            <p class="text-lg font-semibold text-text-primary">《星际迷航：新纪元》</p>
+                        </div>
+                        <div class="bg-bg-secondary rounded-lg p-4">
+                            <h4 class="text-sm font-medium text-text-secondary">作者</h4>
+                            <p class="text-lg font-semibold text-text-primary">张小明</p>
+                        </div>
+                    </div>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div class="bg-bg-secondary rounded-lg p-4">
+                            <h4 class="text-sm font-medium text-text-secondary">首次创建时间</h4>
+                            <p class="text-lg font-semibold text-text-primary">2024年1月15日 10:30:25</p>
+                        </div>
+                        <div class="bg-bg-secondary rounded-lg p-4">
+                            <h4 class="text-sm font-medium text-text-secondary">最后修改时间</h4>
+                            <p class="text-lg font-semibold text-text-primary">2024年2月20日 14:22:18</p>
+                        </div>
+                    </div>
+                    
+                    <div class="bg-bg-secondary rounded-lg p-4">
+                        <h4 class="text-sm font-medium text-text-secondary">区块链时间戳</h4>
+                        <div class="bg-white rounded-lg p-3 font-mono text-sm text-text-primary overflow-x-auto mt-2">
+                            0x7a9f3d5c8e2b1a4f6e8c9d0e1f2a3b4c5d6e7f8a9b0c1d2e3f4a5b6c7d8e9f0a
+                        </div>
+                    </div>
+                    
+                    <div class="bg-bg-secondary rounded-lg p-4">
+                        <h4 class="text-sm font-medium text-text-secondary">作品哈希值</h4>
+                        <div class="bg-white rounded-lg p-3 font-mono text-sm text-text-primary overflow-x-auto mt-2">
+                            sha256: a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1d2e3f4a5b6c7d8e9f0a1b2
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="flex justify-end mt-6">
+                    <button id="close-timestamp-modal-btn" class="bg-primary hover:bg-secondary text-white px-6 py-2 rounded-lg transition-colors">
+                        关闭
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // 导航项点击效果
+            const navItems = document.querySelectorAll('.nav-item');
+            navItems.forEach(item => {
+                item.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    const href = this.getAttribute('href');
+                    if (href === '#') return;
+                    
+                    // 移除所有active状态
+                    navItems.forEach(nav => nav.classList.remove('active'));
+                    // 添加当前项的active状态
+                    this.classList.add('active');
+                });
+            });
+
+            // 通知提示函数
+            function showNotification(message, type = 'info') {
+                const notification = document.createElement('div');
+                const bgColors = {
+                    success: 'bg-success',
+                    info: 'bg-info',
+                    warning: 'bg-warning',
+                    danger: 'bg-danger'
+                };
+                notification.className = `fixed top-20 right-6 ${bgColors[type]} text-white px-4 py-2 rounded-lg shadow-lg z-50 transition-all duration-300 transform translate-x-full`;
+                notification.textContent = message;
+                document.body.appendChild(notification);
+                
+                // 显示动画
+                setTimeout(() => {
+                    notification.classList.remove('translate-x-full');
+                }, 100);
+                
+                // 自动隐藏
+                setTimeout(() => {
+                    notification.classList.add('translate-x-full');
+                    setTimeout(() => {
+                        notification.remove();
+                    }, 300);
+                }, 3000);
+            }
+
+            // 查看时间戳详情按钮
+            document.querySelector('#view-timestamp-details-btn').addEventListener('click', function() {
+                document.querySelector('#timestamp-modal').classList.remove('hidden');
+            });
+
+            // 关闭时间戳详情模态框
+            document.querySelector('#close-timestamp-modal').addEventListener('click', function() {
+                document.querySelector('#timestamp-modal').classList.add('hidden');
+            });
+
+            document.querySelector('#close-timestamp-modal-btn').addEventListener('click', function() {
+                document.querySelector('#timestamp-modal').classList.add('hidden');
+            });
+
+            // 点击模态框背景关闭
+            document.querySelector('#timestamp-modal').addEventListener('click', function(e) {
+                if (e.target === this) {
+                    this.classList.add('hidden');
+                }
+            });
+
+            // 下载证明按钮
+            document.querySelector('#download-proof-btn').addEventListener('click', function() {
+                console.log('需要调用第三方接口实现文件下载功能');
+                showNotification('正在生成版权证明文件...', 'info');
+                // 模拟下载过程
+                setTimeout(() => {
+                    showNotification('版权证明文件已下载完成', 'success');
+                }, 2000);
+            });
+
+            // 复制版权声明按钮
+            document.querySelector('#copy-statement-btn').addEventListener('click', function() {
+                const textarea = document.querySelector('#copyright-template');
+                textarea.select();
+                textarea.setSelectionRange(0, 99999); // 移动端兼容
+                
+                try {
+                    document.execCommand('copy');
+                    // 临时改变按钮样式
+                    const originalText = this.innerHTML;
+                    this.innerHTML = '<i class="fas fa-check"></i><span>已复制</span>';
+                    this.classList.remove('bg-primary', 'hover:bg-secondary');
+                    this.classList.add('copy-success', 'hover:bg-green-600');
+                    
+                    setTimeout(() => {
+                        this.innerHTML = originalText;
+                        this.classList.remove('copy-success', 'hover:bg-green-600');
+                        this.classList.add('bg-primary', 'hover:bg-secondary');
+                    }, 2000);
+                    
+                    showNotification('版权声明已复制到剪贴板', 'success');
+                } catch (err) {
+                    showNotification('复制失败，请手动复制', 'danger');
+                }
+            });
+
+            // 官方链接点击事件
+            document.querySelector('#copyright-office-link').addEventListener('click', function(e) {
+                e.preventDefault();
+                console.log('跳转到中国版权保护中心官网');
+                showNotification('正在打开中国版权保护中心官网...', 'info');
+                // 实际应用中这里会打开外部链接
+                // window.open('https://www.ccopyright.com.cn', '_blank');
+            });
+
+            document.querySelector('#digital-copyright-link').addEventListener('click', function(e) {
+                e.preventDefault();
+                console.log('跳转到数字版权登记平台');
+                showNotification('正在打开数字版权登记平台...', 'info');
+                // 实际应用中这里会打开外部链接
+                // window.open('https://www.digital-copyright.cn', '_blank');
+            });
+
+            // 导航菜单点击事件
+            document.querySelector('#nav-idea').addEventListener('click', function(e) {
+                e.preventDefault();
+                window.location.href = 'P-IDEA_GENERATION.html';
+            });
+
+            document.querySelector('#nav-character').addEventListener('click', function(e) {
+                e.preventDefault();
+                window.location.href = 'P-CHARACTER_MANAGEMENT.html';
+            });
+
+            document.querySelector('#nav-plot').addEventListener('click', function(e) {
+                e.preventDefault();
+                window.location.href = 'P-PLOT_DESIGN.html';
+            });
+
+            document.querySelector('#nav-scene').addEventListener('click', function(e) {
+                e.preventDefault();
+                window.location.href = 'P-SCENE_PLANNING.html';
+            });
+
+            document.querySelector('#nav-writing').addEventListener('click', function(e) {
+                e.preventDefault();
+                window.location.href = 'P-WRITING_EDITOR.html';
+            });
+
+            document.querySelector('#nav-review').addEventListener('click', function(e) {
+                e.preventDefault();
+                window.location.href = 'P-REVIEW_OPTIMIZATION.html';
+            });
+
+            document.querySelector('#nav-goal').addEventListener('click', function(e) {
+                e.preventDefault();
+                window.location.href = 'P-GOAL_TRACKING.html';
+            });
+
+            document.querySelector('#nav-collaboration').addEventListener('click', function(e) {
+                e.preventDefault();
+                window.location.href = 'P-COLLABORATION_SETTINGS.html';
+            });
+
+            document.querySelector('#nav-share').addEventListener('click', function(e) {
+                e.preventDefault();
+                window.location.href = 'P-SHARE_WORK.html';
+            });
+
+            document.querySelector('#nav-inspiration').addEventListener('click', function(e) {
+                e.preventDefault();
+                window.location.href = 'P-INSPIRATION_COLLECTION.html';
+            });
+
+            document.querySelector('#nav-analytics').addEventListener('click', function(e) {
+                e.preventDefault();
+                window.location.href = 'P-DATA_ANALYTICS.html';
+            });
+
+            document.querySelector('#nav-templates').addEventListener('click', function(e) {
+                e.preventDefault();
+                window.location.href = 'P-TEMPLATE_MANAGEMENT.html';
+            });
+
+            document.querySelector('#nav-settings').addEventListener('click', function(e) {
+                e.preventDefault();
+                window.location.href = 'P-USER_SETTINGS.html';
+            });
+
+            // 切换项目按钮
+            document.querySelector('#switch-project-btn').addEventListener('click', function() {
+                window.location.href = 'P-PROJECT_MANAGEMENT.html';
+            });
+
+            // 通知按钮
+            document.querySelector('#notification-btn').addEventListener('click', function() {
+                showNotification('暂无新通知', 'info');
+            });
+
+            // 用户菜单
+            document.querySelector('#user-menu-btn').addEventListener('click', function() {
+                showNotification('用户菜单功能', 'info');
+            });
+        });
+    </script>
+</body>
+</html>

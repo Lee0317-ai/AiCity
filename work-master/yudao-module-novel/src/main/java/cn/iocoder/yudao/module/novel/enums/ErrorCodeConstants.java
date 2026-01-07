@@ -42,4 +42,7 @@ public interface ErrorCodeConstants {
     // ========== 章节 1-015-010-000 ==========
     ErrorCode CHAPTER_NOT_EXISTS = new ErrorCode(1_015_010_000, "章节不存在");
 
+        // ========== 其他错误 1-015-011-000 ==========
+    ErrorCode UNSUPPORTED_ELEMENT_TYPE = new ErrorCode(1_015_011_000, "不支持的元素类型");
+
 }

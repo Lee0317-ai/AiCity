@@ -1,0 +1,93 @@
+
+
+.pageWrapper {
+  background-color: #f8fafc;
+  min-height: 100vh;
+}
+
+.sidebarTransition {
+  transition: all 0.3s ease-in-out;
+}
+
+.navItem:hover {
+  background-color: rgba(99, 102, 241, 0.1);
+  color: #6366f1;
+}
+
+.navItemActive {
+  background-color: #6366f1;
+  color: white;
+}
+
+.editorToolbar button {
+  transition: all 0.2s ease;
+}
+
+.editorToolbar button:hover {
+  background-color: rgba(99, 102, 241, 0.1);
+  color: #6366f1;
+}
+
+.editorToolbar buttonActive {
+  background-color: #6366f1;
+  color: white;
+}
+
+.sceneItem:hover {
+  background-color: rgba(99, 102, 241, 0.05);
+}
+
+.sceneItemActive {
+  background-color: rgba(99, 102, 241, 0.1);
+  border-left: 3px solid #6366f1;
+}
+
+.aiSuggestion {
+  background-color: rgba(99, 102, 241, 0.05);
+  border-left: 3px solid #6366f1;
+  transition: all 0.2s ease;
+}
+
+.aiSuggestion:hover {
+  background-color: rgba(99, 102, 241, 0.1);
+}
+
+.darkMode {
+  background-color: #1a1a1a;
+  color: #e5e7eb;
+}
+
+.darkMode .bgWhite {
+  background-color: #2d2d2d;
+}
+
+.darkMode .textTextPrimary {
+  color: #e5e7eb;
+}
+
+.darkMode .textTextSecondary {
+  color: #9ca3af;
+}
+
+.darkMode .borderBorderLight {
+  border-color: #404040;
+}
+
+.notification {
+  position: fixed;
+  top: 5rem;
+  right: 1.5rem;
+  background-color: #10b981;
+  color: white;
+  padding: 0.5rem 1rem;
+  border-radius: 0.5rem;
+  box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+  z-index: 50;
+  transition: all 0.3s ease;
+  transform: translateX(100%);
+}
+
+.notificationShow {
+  transform: translateX(0);
+}
+

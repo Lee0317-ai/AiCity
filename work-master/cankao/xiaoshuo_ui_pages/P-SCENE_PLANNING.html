@@ -1,0 +1,1062 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>墨境 - 场景规划</title>
+    <script src="https://unpkg.byted-static.com/coze/space_ppt_lib/1.0.3-alpha.12/lib/tailwindcss.js"></script>
+    <script src="https://unpkg.byted-static.com/fortawesome/fontawesome-free/6.7.2/js/all.min.js" data-auto-replace-svg="nest"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#6366f1',
+                        secondary: '#8b5cf6',
+                        tertiary: '#06b6d4',
+                        success: '#10b981',
+                        danger: '#ef4444',
+                        warning: '#f59e0b',
+                        info: '#3b82f6',
+                        'text-primary': '#1f2937',
+                        'text-secondary': '#6b7280',
+                        'bg-primary': '#f8fafc',
+                        'bg-secondary': '#f1f5f9',
+                        'border-light': '#e2e8f0',
+                        'card-shadow': '0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06)'
+                    },
+                    boxShadow: {
+                        'card': '0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06)',
+                        'card-hover': '0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05)'
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        .sidebar-transition {
+            transition: all 0.3s ease-in-out;
+        }
+        
+        .nav-item:hover {
+            background-color: rgba(99, 102, 241, 0.1);
+            color: #6366f1;
+        }
+        
+        .nav-item.active {
+            background-color: #6366f1;
+            color: white;
+        }
+        
+        .table-row:hover {
+            background-color: #f8fafc;
+        }
+        
+        .modal-overlay {
+            background-color: rgba(0, 0, 0, 0.5);
+        }
+        
+        .drawer-overlay {
+            background-color: rgba(0, 0, 0, 0.3);
+        }
+        
+        .btn-primary {
+            background-color: #6366f1;
+            color: white;
+            transition: all 0.2s ease-in-out;
+        }
+        
+        .btn-primary:hover {
+            background-color: #8b5cf6;
+            transform: translateY(-1px);
+        }
+        
+        .btn-secondary {
+            background-color: white;
+            color: #6b7280;
+            border: 1px solid #e2e8f0;
+            transition: all 0.2s ease-in-out;
+        }
+        
+        .btn-secondary:hover {
+            background-color: #f8fafc;
+            border-color: #6366f1;
+            color: #6366f1;
+        }
+        
+        .btn-danger {
+            background-color: #ef4444;
+            color: white;
+            transition: all 0.2s ease-in-out;
+        }
+        
+        .btn-danger:hover {
+            background-color: #dc2626;
+        }
+    </style>
+</head>
+<body class="bg-bg-primary min-h-screen">
+    <!-- 顶部导航栏 -->
+    <header id="top-navbar" class="fixed top-0 left-0 right-0 bg-white border-b border-border-light h-16 z-50">
+        <div class="flex items-center justify-between h-full px-6">
+            <!-- Logo和品牌 -->
+            <div id="brand-section" class="flex items-center space-x-4">
+                <div id="logo" class="flex items-center space-x-2">
+                    <div class="w-8 h-8 bg-gradient-to-br from-primary to-secondary rounded-lg flex items-center justify-center">
+                        <i class="fas fa-feather-alt text-white text-sm"></i>
+                    </div>
+                    <span class="text-xl font-bold text-text-primary">墨境</span>
+                </div>
+            </div>
+            
+            <!-- 中央搜索框 -->
+            <div id="search-section" class="flex-1 max-w-md mx-8">
+                <div class="relative">
+                    <input 
+                        type="text" 
+                        id="global-search" 
+                        placeholder="搜索项目、角色、情节..." 
+                        class="w-full pl-10 pr-4 py-2 border border-border-light rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent"
+                    >
+                    <i class="fas fa-search absolute left-3 top-1/2 transform -translate-y-1/2 text-text-secondary"></i>
+                </div>
+            </div>
+            
+            <!-- 右侧操作区 -->
+            <div id="header-actions" class="flex items-center space-x-4">
+                <!-- 消息通知 -->
+                <button id="notification-btn" class="relative p-2 text-text-secondary hover:text-primary transition-colors">
+                    <i class="fas fa-bell text-lg"></i>
+                    <span class="absolute -top-1 -right-1 w-3 h-3 bg-danger rounded-full"></span>
+                </button>
+                
+                <!-- 用户头像和下拉菜单 -->
+                <div id="user-menu" class="relative">
+                    <button id="user-menu-btn" class="flex items-center space-x-2 p-1 rounded-lg hover:bg-bg-secondary transition-colors">
+                        <img 
+                            src="https://s.coze.cn/image/DJsB3VRyh_o/" 
+                            alt="用户头像" 
+                            class="w-8 h-8 rounded-full"
+                            data-category="人物"
+                        >
+                        <span class="text-sm text-text-primary">张小明</span>
+                        <i class="fas fa-chevron-down text-xs text-text-secondary"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- 主布局容器 -->
+    <div id="main-layout" class="flex pt-16">
+        <!-- 左侧菜单 -->
+        <aside id="sidebar" class="fixed left-0 top-16 bottom-0 w-64 bg-white border-r border-border-light sidebar-transition z-40">
+            <div class="p-4">
+                <!-- 项目切换区域 -->
+                <div id="project-switcher" class="mb-6">
+                    <div class="flex items-center justify-between mb-3">
+                        <h3 class="text-sm font-medium text-text-secondary uppercase tracking-wide">当前项目</h3>
+                        <button id="switch-project-btn" class="text-primary hover:text-secondary transition-colors">
+                            <i class="fas fa-exchange-alt text-sm"></i>
+                        </button>
+                    </div>
+                    <div id="current-project" class="bg-gradient-to-r from-primary to-secondary text-white p-3 rounded-lg">
+                        <h4 class="font-medium">《星际迷航：新纪元》</h4>
+                        <p class="text-xs opacity-90 mt-1">科幻小说</p>
+                        <div class="mt-2 flex items-center justify-between">
+                            <span class="text-xs">进度: 65%</span>
+                            <i class="fas fa-chevron-right text-xs"></i>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- 项目内导航 -->
+                <nav id="project-navigation" class="mb-6">
+                    <h3 class="text-sm font-medium text-text-secondary uppercase tracking-wide mb-3">创作流程</h3>
+                    <ul class="space-y-1">
+                        <li><a href="#" id="nav-idea" class="nav-item flex items-center px-3 py-2 rounded-lg text-sm transition-colors">
+                            <i class="fas fa-lightbulb w-5 text-center mr-3"></i>
+                            创意生成
+                        </a></li>
+                        <li><a href="#" id="nav-character" class="nav-item flex items-center px-3 py-2 rounded-lg text-sm transition-colors">
+                            <i class="fas fa-users w-5 text-center mr-3"></i>
+                            角色管理
+                        </a></li>
+                        <li><a href="#" id="nav-plot" class="nav-item flex items-center px-3 py-2 rounded-lg text-sm transition-colors">
+                            <i class="fas fa-sitemap w-5 text-center mr-3"></i>
+                            故事线设计
+                        </a></li>
+                        <li><a href="#" id="nav-scene" class="nav-item active flex items-center px-3 py-2 rounded-lg text-sm transition-colors">
+                            <i class="fas fa-map-marked-alt w-5 text-center mr-3"></i>
+                            场景规划
+                        </a></li>
+                        <li><a href="#" id="nav-writing" class="nav-item flex items-center px-3 py-2 rounded-lg text-sm transition-colors">
+                            <i class="fas fa-edit w-5 text-center mr-3"></i>
+                            写作编辑器
+                        </a></li>
+                        <li><a href="#" id="nav-review" class="nav-item flex items-center px-3 py-2 rounded-lg text-sm transition-colors">
+                            <i class="fas fa-spell-check w-5 text-center mr-3"></i>
+                            审核优化
+                        </a></li>
+                    </ul>
+                </nav>
+                
+                <!-- 全局功能 -->
+                <nav id="global-navigation">
+                    <h3 class="text-sm font-medium text-text-secondary uppercase tracking-wide mb-3">全局功能</h3>
+                    <ul class="space-y-1">
+                        <li><a href="#" id="nav-inspiration" class="nav-item flex items-center px-3 py-2 rounded-lg text-sm transition-colors">
+                            <i class="fas fa-star w-5 text-center mr-3"></i>
+                            灵感收集
+                        </a></li>
+                        <li><a href="#" id="nav-analytics" class="nav-item flex items-center px-3 py-2 rounded-lg text-sm transition-colors">
+                            <i class="fas fa-chart-bar w-5 text-center mr-3"></i>
+                            数据分析
+                        </a></li>
+                        <li><a href="#" id="nav-templates" class="nav-item flex items-center px-3 py-2 rounded-lg text-sm transition-colors">
+                            <i class="fas fa-layer-group w-5 text-center mr-3"></i>
+                            模板管理
+                        </a></li>
+                        <li><a href="#" id="nav-settings" class="nav-item flex items-center px-3 py-2 rounded-lg text-sm transition-colors">
+                            <i class="fas fa-cog w-5 text-center mr-3"></i>
+                            用户设置
+                        </a></li>
+                    </ul>
+                </nav>
+            </div>
+        </aside>
+
+        <!-- 主内容区 -->
+        <main id="main-content" class="flex-1 ml-64 p-6">
+            <!-- 页面头部 -->
+            <div id="page-header" class="mb-8">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <h1 class="text-2xl font-bold text-text-primary mb-2">场景规划</h1>
+                        <nav id="breadcrumb" class="text-sm text-text-secondary">
+                            <span>《星际迷航：新纪元》</span>
+                            <i class="fas fa-chevron-right mx-2"></i>
+                            <span>场景规划</span>
+                        </nav>
+                    </div>
+                    <button id="new-scene-btn" class="btn-primary px-4 py-2 rounded-lg flex items-center space-x-2">
+                        <i class="fas fa-plus"></i>
+                        <span>新建场景</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- 工具栏区域 -->
+            <div id="toolbar" class="bg-white rounded-xl shadow-card p-4 mb-6">
+                <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between space-y-4 lg:space-y-0">
+                    <!-- 搜索和筛选 -->
+                    <div class="flex flex-col sm:flex-row space-y-2 sm:space-y-0 sm:space-x-4 flex-1">
+                        <!-- 搜索框 -->
+                        <div class="relative flex-1 max-w-md">
+                            <input 
+                                type="text" 
+                                id="scene-search" 
+                                placeholder="搜索场景名称..." 
+                                class="w-full pl-10 pr-4 py-2 border border-border-light rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent"
+                            >
+                            <i class="fas fa-search absolute left-3 top-1/2 transform -translate-y-1/2 text-text-secondary"></i>
+                        </div>
+                        
+                        <!-- POV筛选 -->
+                        <select id="pov-filter" class="px-3 py-2 border border-border-light rounded-lg focus:outline-none focus:ring-2 focus:ring-primary">
+                            <option value="">所有视角</option>
+                            <option value="亚历克斯·陈">亚历克斯·陈</option>
+                            <option value="莉娜·沃克">莉娜·沃克</option>
+                            <option value="马库斯·约翰逊">马库斯·约翰逊</option>
+                            <option value="伊芙·罗斯托娃">伊芙·罗斯托娃</option>
+                        </select>
+                        
+                        <!-- 情节点筛选 -->
+                        <select id="plot-filter" class="px-3 py-2 border border-border-light rounded-lg focus:outline-none focus:ring-2 focus:ring-primary">
+                            <option value="">所有情节点</option>
+                            <option value="开端">开端</option>
+                            <option value="发展">发展</option>
+                            <option value="高潮">高潮</option>
+                            <option value="结局">结局</option>
+                        </select>
+                    </div>
+                    
+                    <!-- 批量操作 -->
+                    <div class="flex items-center space-x-3">
+                        <button id="batch-delete-btn" class="btn-danger px-4 py-2 rounded-lg flex items-center space-x-2 disabled:opacity-50 disabled:cursor-not-allowed" disabled>
+                            <i class="fas fa-trash"></i>
+                            <span>批量删除</span>
+                        </button>
+                        <button id="export-scenes-btn" class="btn-secondary px-4 py-2 rounded-lg flex items-center space-x-2">
+                            <i class="fas fa-download"></i>
+                            <span>导出场景</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 场景清单表格 -->
+            <div id="scene-table-container" class="bg-white rounded-xl shadow-card overflow-hidden">
+                <div class="overflow-x-auto">
+                    <table id="scene-table" class="w-full">
+                        <thead class="bg-bg-secondary">
+                            <tr>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-text-secondary uppercase tracking-wider">
+                                    <input type="checkbox" id="select-all" class="rounded border-border-light">
+                                </th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-text-secondary uppercase tracking-wider cursor-pointer hover:text-text-primary" data-sort="name">
+                                    场景名称
+                                    <i class="fas fa-sort ml-1"></i>
+                                </th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-text-secondary uppercase tracking-wider cursor-pointer hover:text-text-primary" data-sort="pov">
+                                    POV
+                                    <i class="fas fa-sort ml-1"></i>
+                                </th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-text-secondary uppercase tracking-wider">
+                                    时间/地点
+                                </th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-text-secondary uppercase tracking-wider">
+                                    核心冲突
+                                </th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-text-secondary uppercase tracking-wider">
+                                    状态
+                                </th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-text-secondary uppercase tracking-wider">
+                                    操作
+                                </th>
+                            </tr>
+                        </thead>
+                        <tbody id="scene-table-body" class="bg-white divide-y divide-border-light">
+                            <!-- 场景数据将通过JavaScript动态生成 -->
+                        </tbody>
+                    </table>
+                </div>
+                
+                <!-- 分页区域 -->
+                <div id="pagination" class="px-6 py-4 bg-bg-secondary border-t border-border-light">
+                    <div class="flex items-center justify-between">
+                        <div class="flex items-center space-x-2 text-sm text-text-secondary">
+                            <span>共 <span id="total-count">0</span> 个场景</span>
+                            <span>每页显示</span>
+                            <select id="page-size" class="border border-border-light rounded px-2 py-1">
+                                <option value="10">10</option>
+                                <option value="20" selected>20</option>
+                                <option value="50">50</option>
+                            </select>
+                        </div>
+                        <div class="flex items-center space-x-2">
+                            <button id="prev-page" class="px-3 py-1 border border-border-light rounded hover:bg-white transition-colors disabled:opacity-50 disabled:cursor-not-allowed" disabled>
+                                <i class="fas fa-chevron-left"></i>
+                            </button>
+                            <div id="page-numbers" class="flex space-x-1">
+                                <!-- 页码按钮将通过JavaScript动态生成 -->
+                            </div>
+                            <button id="next-page" class="px-3 py-1 border border-border-light rounded hover:bg-white transition-colors">
+                                <i class="fas fa-chevron-right"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- 新建/编辑场景模态框 -->
+    <div id="scene-modal" class="fixed inset-0 z-50 hidden">
+        <div class="modal-overlay absolute inset-0"></div>
+        <div class="relative flex items-center justify-center min-h-screen p-4">
+            <div class="bg-white rounded-xl shadow-card max-w-2xl w-full max-h-[90vh] overflow-y-auto">
+                <div class="px-6 py-4 border-b border-border-light">
+                    <div class="flex items-center justify-between">
+                        <h3 id="modal-title" class="text-lg font-semibold text-text-primary">新建场景</h3>
+                        <button id="close-modal" class="text-text-secondary hover:text-text-primary transition-colors">
+                            <i class="fas fa-times"></i>
+                        </button>
+                    </div>
+                </div>
+                <form id="scene-form" class="p-6 space-y-6">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div class="space-y-2">
+                            <label for="scene-name" class="block text-sm font-medium text-text-primary">场景名称 *</label>
+                            <input type="text" id="scene-name" name="scene-name" class="w-full px-4 py-2 border border-border-light rounded-lg focus:outline-none focus:ring-2 focus:ring-primary" required>
+                        </div>
+                        <div class="space-y-2">
+                            <label for="scene-pov" class="block text-sm font-medium text-text-primary">POV视角 *</label>
+                            <select id="scene-pov" name="scene-pov" class="w-full px-4 py-2 border border-border-light rounded-lg focus:outline-none focus:ring-2 focus:ring-primary" required>
+                                <option value="">选择视角角色</option>
+                                <option value="亚历克斯·陈">亚历克斯·陈</option>
+                                <option value="莉娜·沃克">莉娜·沃克</option>
+                                <option value="马库斯·约翰逊">马库斯·约翰逊</option>
+                                <option value="伊芙·罗斯托娃">伊芙·罗斯托娃</option>
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div class="space-y-2">
+                            <label for="scene-time" class="block text-sm font-medium text-text-primary">时间设定</label>
+                            <input type="text" id="scene-time" name="scene-time" placeholder="如：23世纪、星际历3047年" class="w-full px-4 py-2 border border-border-light rounded-lg focus:outline-none focus:ring-2 focus:ring-primary">
+                        </div>
+                        <div class="space-y-2">
+                            <label for="scene-location" class="block text-sm font-medium text-text-primary">地点设定</label>
+                            <input type="text" id="scene-location" name="scene-location" placeholder="如：企业号星舰、瓦肯星" class="w-full px-4 py-2 border border-border-light rounded-lg focus:outline-none focus:ring-2 focus:ring-primary">
+                        </div>
+                    </div>
+                    
+                    <div class="space-y-2">
+                        <label for="scene-plot-point" class="block text-sm font-medium text-text-primary">关联情节点</label>
+                        <select id="scene-plot-point" name="scene-plot-point" class="w-full px-4 py-2 border border-border-light rounded-lg focus:outline-none focus:ring-2 focus:ring-primary">
+                            <option value="">选择情节点</option>
+                            <option value="开端">开端</option>
+                            <option value="发展">发展</option>
+                            <option value="高潮">高潮</option>
+                            <option value="结局">结局</option>
+                        </select>
+                    </div>
+                    
+                    <div class="space-y-2">
+                        <label for="scene-conflict" class="block text-sm font-medium text-text-primary">核心冲突 *</label>
+                        <textarea id="scene-conflict" name="scene-conflict" rows="3" placeholder="描述本场景的核心冲突和主要事件" class="w-full px-4 py-2 border border-border-light rounded-lg focus:outline-none focus:ring-2 focus:ring-primary" required></textarea>
+                    </div>
+                    
+                    <div class="space-y-2">
+                        <label for="scene-goal" class="block text-sm font-medium text-text-primary">预期目标</label>
+                        <textarea id="scene-goal" name="scene-goal" rows="2" placeholder="本场景希望达成的叙事目标" class="w-full px-4 py-2 border border-border-light rounded-lg focus:outline-none focus:ring-2 focus:ring-primary"></textarea>
+                    </div>
+                    
+                    <div class="flex items-center justify-end space-x-3 pt-4">
+                        <button type="button" id="cancel-scene" class="btn-secondary px-6 py-2 rounded-lg">取消</button>
+                        <button type="submit" class="btn-primary px-6 py-2 rounded-lg">保存</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- 场景详情抽屉 -->
+    <div id="scene-drawer" class="fixed inset-y-0 right-0 z-50 hidden">
+        <div class="drawer-overlay absolute inset-0"></div>
+        <div class="relative flex h-full max-w-md w-full">
+            <div class="bg-white shadow-xl flex flex-col w-full">
+                <div class="px-6 py-4 border-b border-border-light">
+                    <div class="flex items-center justify-between">
+                        <h3 id="drawer-title" class="text-lg font-semibold text-text-primary">场景详情</h3>
+                        <button id="close-drawer" class="text-text-secondary hover:text-text-primary transition-colors">
+                            <i class="fas fa-times"></i>
+                        </button>
+                    </div>
+                </div>
+                <div id="drawer-content" class="flex-1 p-6 overflow-y-auto space-y-6">
+                    <!-- 场景详情内容将通过JavaScript动态生成 -->
+                </div>
+                <div class="px-6 py-4 border-t border-border-light">
+                    <div class="flex space-x-3">
+                        <button id="edit-from-drawer" class="flex-1 btn-primary py-2 rounded-lg">编辑场景</button>
+                        <button id="close-drawer-btn" class="flex-1 btn-secondary py-2 rounded-lg">关闭</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 删除确认对话框 -->
+    <div id="delete-modal" class="fixed inset-0 z-50 hidden">
+        <div class="modal-overlay absolute inset-0"></div>
+        <div class="relative flex items-center justify-center min-h-screen p-4">
+            <div class="bg-white rounded-xl shadow-card max-w-md w-full">
+                <div class="px-6 py-6 text-center">
+                    <div class="w-16 h-16 bg-danger bg-opacity-10 rounded-full flex items-center justify-center mx-auto mb-4">
+                        <i class="fas fa-exclamation-triangle text-danger text-2xl"></i>
+                    </div>
+                    <h3 class="text-lg font-semibold text-text-primary mb-2">确认删除</h3>
+                    <p id="delete-message" class="text-text-secondary mb-6">确定要删除这个场景吗？此操作无法撤销。</p>
+                    <div class="flex space-x-3">
+                        <button id="cancel-delete" class="flex-1 btn-secondary py-2 rounded-lg">取消</button>
+                        <button id="confirm-delete" class="flex-1 btn-danger py-2 rounded-lg">删除</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 模拟场景数据
+        let scenes = [
+            {
+                id: 1,
+                name: "星际舰队出发",
+                pov: "亚历克斯·陈",
+                time: "星际历3047年",
+                location: "地球星际舰队总部",
+                conflict: "亚历克斯接到紧急任务，需要带领舰队前往未知星域调查异常信号",
+                plotPoint: "开端",
+                status: "已完成",
+                goal: "展示主角的责任感和领导力，建立故事背景"
+            },
+            {
+                id: 2,
+                name: "遭遇外星文明",
+                pov: "莉娜·沃克",
+                time: "星际历3047年",
+                location: "α星系边缘",
+                conflict: "舰队遭遇神秘外星文明，双方产生误解和紧张对峙",
+                plotPoint: "发展",
+                status: "进行中",
+                goal: "引入主要冲突，展示角色的外交能力"
+            },
+            {
+                id: 3,
+                name: "内部叛变阴谋",
+                pov: "马库斯·约翰逊",
+                time: "星际历3047年",
+                location: "企业号星舰",
+                conflict: "马库斯发现舰桥上有船员密谋叛变，面临是否揭发的道德困境",
+                plotPoint: "发展",
+                status: "草稿",
+                goal: "增加故事复杂度，展示角色的忠诚和勇气"
+            },
+            {
+                id: 4,
+                name: "时空扭曲危机",
+                pov: "伊芙·罗斯托娃",
+                time: "星际历3047年",
+                location: "未知星云",
+                conflict: "舰队进入时空扭曲区域，面临现实和幻觉的界限模糊",
+                plotPoint: "高潮",
+                status: "未开始",
+                goal: "创造紧张氛围，展示角色的智慧和冷静"
+            },
+            {
+                id: 5,
+                name: "真相揭露",
+                pov: "亚历克斯·陈",
+                time: "星际历3047年",
+                location: "外星母舰",
+                conflict: "亚历克斯发现异常信号的真正来源，揭示整个事件的真相",
+                plotPoint: "高潮",
+                status: "未开始",
+                goal: "解开谜团，推动故事向结局发展"
+            },
+            {
+                id: 6,
+                name: "最终决战",
+                pov: "莉娜·沃克",
+                time: "星际历3047年",
+                location: "超新星附近",
+                conflict: "舰队与敌对势力展开最终决战，决定银河系的命运",
+                plotPoint: "结局",
+                status: "未开始",
+                goal: "提供史诗般的高潮场面，展示角色的成长"
+            }
+        ];
+
+        let currentPage = 1;
+        let pageSize = 20;
+        let filteredScenes = [...scenes];
+        let selectedScenes = new Set();
+        let editingSceneId = null;
+
+        // 页面加载完成后的初始化
+        document.addEventListener('DOMContentLoaded', function() {
+            initializePage();
+            renderSceneTable();
+            setupEventListeners();
+        });
+
+        function initializePage() {
+            // 设置分页大小
+            document.querySelector('#page-size').value = pageSize;
+        }
+
+        function setupEventListeners() {
+            // 导航菜单点击事件
+            document.querySelector('#nav-idea').addEventListener('click', function(e) {
+                e.preventDefault();
+                window.location.href = 'P-IDEA_GENERATION.html';
+            });
+
+            document.querySelector('#nav-character').addEventListener('click', function(e) {
+                e.preventDefault();
+                window.location.href = 'P-CHARACTER_MANAGEMENT.html';
+            });
+
+            document.querySelector('#nav-plot').addEventListener('click', function(e) {
+                e.preventDefault();
+                window.location.href = 'P-PLOT_DESIGN.html';
+            });
+
+            document.querySelector('#nav-writing').addEventListener('click', function(e) {
+                e.preventDefault();
+                window.location.href = 'P-WRITING_EDITOR.html';
+            });
+
+            document.querySelector('#nav-review').addEventListener('click', function(e) {
+                e.preventDefault();
+                window.location.href = 'P-REVIEW_OPTIMIZATION.html';
+            });
+
+            // 全局功能导航
+            document.querySelector('#nav-inspiration').addEventListener('click', function(e) {
+                e.preventDefault();
+                window.location.href = 'P-INSPIRATION_COLLECTION.html';
+            });
+
+            document.querySelector('#nav-analytics').addEventListener('click', function(e) {
+                e.preventDefault();
+                window.location.href = 'P-DATA_ANALYTICS.html';
+            });
+
+            document.querySelector('#nav-templates').addEventListener('click', function(e) {
+                e.preventDefault();
+                window.location.href = 'P-TEMPLATE_MANAGEMENT.html';
+            });
+
+            document.querySelector('#nav-settings').addEventListener('click', function(e) {
+                e.preventDefault();
+                window.location.href = 'P-USER_SETTINGS.html';
+            });
+
+            // 新建场景按钮
+            document.querySelector('#new-scene-btn').addEventListener('click', function() {
+                openSceneModal();
+            });
+
+            // 搜索和筛选
+            document.querySelector('#scene-search').addEventListener('input', handleSearch);
+            document.querySelector('#pov-filter').addEventListener('change', handleFilter);
+            document.querySelector('#plot-filter').addEventListener('change', handleFilter);
+
+            // 全选复选框
+            document.querySelector('#select-all').addEventListener('change', handleSelectAll);
+
+            // 批量删除
+            document.querySelector('#batch-delete-btn').addEventListener('click', handleBatchDelete);
+
+            // 导出场景
+            document.querySelector('#export-scenes-btn').addEventListener('click', handleExport);
+
+            // 分页
+            document.querySelector('#page-size').addEventListener('change', handlePageSizeChange);
+            document.querySelector('#prev-page').addEventListener('click', () => changePage(currentPage - 1));
+            document.querySelector('#next-page').addEventListener('click', () => changePage(currentPage + 1));
+
+            // 表格排序
+            document.querySelectorAll('[data-sort]').forEach(header => {
+                header.addEventListener('click', () => handleSort(header.dataset.sort));
+            });
+
+            // 模态框事件
+            document.querySelector('#close-modal').addEventListener('click', closeSceneModal);
+            document.querySelector('#cancel-scene').addEventListener('click', closeSceneModal);
+            document.querySelector('#scene-form').addEventListener('submit', handleSceneSubmit);
+
+            // 抽屉事件
+            document.querySelector('#close-drawer').addEventListener('click', closeSceneDrawer);
+            document.querySelector('#close-drawer-btn').addEventListener('click', closeSceneDrawer);
+            document.querySelector('#edit-from-drawer').addEventListener('click', handleEditFromDrawer);
+
+            // 删除确认对话框
+            document.querySelector('#cancel-delete').addEventListener('click', closeDeleteModal);
+            document.querySelector('#confirm-delete').addEventListener('click', handleConfirmDelete);
+
+            // 模态框和抽屉的背景点击关闭
+            document.querySelector('.modal-overlay').addEventListener('click', closeSceneModal);
+            document.querySelector('.drawer-overlay').addEventListener('click', closeSceneDrawer);
+        }
+
+        function renderSceneTable() {
+            const tbody = document.querySelector('#scene-table-body');
+            const startIndex = (currentPage - 1) * pageSize;
+            const endIndex = startIndex + pageSize;
+            const pageData = filteredScenes.slice(startIndex, endIndex);
+
+            tbody.innerHTML = pageData.map(scene => `
+                <tr class="table-row transition-colors">
+                    <td class="px-6 py-4 whitespace-nowrap">
+                        <input type="checkbox" class="scene-checkbox rounded border-border-light" data-id="${scene.id}">
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap">
+                        <button class="text-primary hover:text-secondary font-medium scene-name-btn" data-id="${scene.id}">
+                            ${scene.name}
+                        </button>
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap">
+                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${getPovColor(scene.pov)}">
+                            ${scene.pov}
+                        </span>
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-text-secondary">
+                        ${scene.time || '未知'}<br>${scene.location || '未知'}
+                    </td>
+                    <td class="px-6 py-4 text-sm text-text-secondary max-w-xs truncate" title="${scene.conflict}">
+                        ${scene.conflict}
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap">
+                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${getStatusColor(scene.status)}">
+                            ${scene.status}
+                        </span>
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm font-medium space-x-2">
+                        <button class="text-primary hover:text-secondary edit-scene-btn" data-id="${scene.id}" title="编辑">
+                            <i class="fas fa-edit"></i>
+                        </button>
+                        <button class="text-danger hover:text-red-700 delete-scene-btn" data-id="${scene.id}" title="删除">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </td>
+                </tr>
+            `).join('');
+
+            // 为新生成的元素添加事件监听器
+            tbody.querySelectorAll('.scene-checkbox').forEach(checkbox => {
+                checkbox.addEventListener('change', handleSceneCheckboxChange);
+            });
+
+            tbody.querySelectorAll('.scene-name-btn').forEach(btn => {
+                btn.addEventListener('click', () => openSceneDrawer(parseInt(btn.dataset.id)));
+            });
+
+            tbody.querySelectorAll('.edit-scene-btn').forEach(btn => {
+                btn.addEventListener('click', () => openSceneModal(parseInt(btn.dataset.id)));
+            });
+
+            tbody.querySelectorAll('.delete-scene-btn').forEach(btn => {
+                btn.addEventListener('click', () => openDeleteModal(parseInt(btn.dataset.id)));
+            });
+
+            updatePagination();
+            updateSelectAllCheckbox();
+            updateBatchDeleteButton();
+        }
+
+        function getPovColor(pov) {
+            const colors = {
+                '亚历克斯·陈': 'bg-primary bg-opacity-10 text-primary',
+                '莉娜·沃克': 'bg-secondary bg-opacity-10 text-secondary',
+                '马库斯·约翰逊': 'bg-tertiary bg-opacity-10 text-tertiary',
+                '伊芙·罗斯托娃': 'bg-warning bg-opacity-10 text-warning'
+            };
+            return colors[pov] || 'bg-gray-100 text-gray-800';
+        }
+
+        function getStatusColor(status) {
+            const colors = {
+                '已完成': 'bg-success bg-opacity-10 text-success',
+                '进行中': 'bg-info bg-opacity-10 text-info',
+                '草稿': 'bg-warning bg-opacity-10 text-warning',
+                '未开始': 'bg-gray-100 text-gray-800'
+            };
+            return colors[status] || 'bg-gray-100 text-gray-800';
+        }
+
+        function handleSearch(e) {
+            const searchTerm = e.target.value.toLowerCase();
+            applyFilters(searchTerm);
+        }
+
+        function handleFilter() {
+            const searchTerm = document.querySelector('#scene-search').value.toLowerCase();
+            applyFilters(searchTerm);
+        }
+
+        function applyFilters(searchTerm) {
+            const povFilter = document.querySelector('#pov-filter').value;
+            const plotFilter = document.querySelector('#plot-filter').value;
+
+            filteredScenes = scenes.filter(scene => {
+                const matchesSearch = !searchTerm || scene.name.toLowerCase().includes(searchTerm) || 
+                                    scene.conflict.toLowerCase().includes(searchTerm);
+                const matchesPov = !povFilter || scene.pov === povFilter;
+                const matchesPlot = !plotFilter || scene.plotPoint === plotFilter;
+                
+                return matchesSearch && matchesPov && matchesPlot;
+            });
+
+            currentPage = 1;
+            renderSceneTable();
+        }
+
+        function handleSelectAll(e) {
+            const checkboxes = document.querySelectorAll('.scene-checkbox');
+            checkboxes.forEach(checkbox => {
+                checkbox.checked = e.target.checked;
+                if (e.target.checked) {
+                    selectedScenes.add(parseInt(checkbox.dataset.id));
+                } else {
+                    selectedScenes.delete(parseInt(checkbox.dataset.id));
+                }
+            });
+            updateBatchDeleteButton();
+        }
+
+        function handleSceneCheckboxChange(e) {
+            const sceneId = parseInt(e.target.dataset.id);
+            if (e.target.checked) {
+                selectedScenes.add(sceneId);
+            } else {
+                selectedScenes.delete(sceneId);
+            }
+            updateSelectAllCheckbox();
+            updateBatchDeleteButton();
+        }
+
+        function updateSelectAllCheckbox() {
+            const selectAllCheckbox = document.querySelector('#select-all');
+            const checkboxes = document.querySelectorAll('.scene-checkbox');
+            const checkedCount = document.querySelectorAll('.scene-checkbox:checked').length;
+            
+            selectAllCheckbox.checked = checkboxes.length > 0 && checkedCount === checkboxes.length;
+            selectAllCheckbox.indeterminate = checkedCount > 0 && checkedCount < checkboxes.length;
+        }
+
+        function updateBatchDeleteButton() {
+            const batchDeleteBtn = document.querySelector('#batch-delete-btn');
+            batchDeleteBtn.disabled = selectedScenes.size === 0;
+        }
+
+        function handleBatchDelete() {
+            if (selectedScenes.size === 0) return;
+            
+            const sceneNames = Array.from(selectedScenes).map(id => {
+                const scene = scenes.find(s => s.id === id);
+                return scene ? scene.name : '';
+            }).filter(name => name).join(', ');
+            
+            document.querySelector('#delete-message').textContent = 
+                `确定要删除选中的 ${selectedScenes.size} 个场景吗？\n(${sceneNames})\n此操作无法撤销。`;
+            
+            editingSceneId = 'batch';
+            openDeleteModal();
+        }
+
+        function handleExport() {
+            console.log('导出场景功能');
+            // 实际实现中会生成并下载文件
+            showNotification('场景导出功能');
+        }
+
+        function handlePageSizeChange(e) {
+            pageSize = parseInt(e.target.value);
+            currentPage = 1;
+            renderSceneTable();
+        }
+
+        function changePage(page) {
+            const totalPages = Math.ceil(filteredScenes.length / pageSize);
+            if (page >= 1 && page <= totalPages) {
+                currentPage = page;
+                renderSceneTable();
+            }
+        }
+
+        function updatePagination() {
+            const totalItems = filteredScenes.length;
+            const totalPages = Math.ceil(totalItems / pageSize);
+            
+            document.querySelector('#total-count').textContent = totalItems;
+            
+            // 更新上一页/下一页按钮状态
+            document.querySelector('#prev-page').disabled = currentPage === 1;
+            document.querySelector('#next-page').disabled = currentPage === totalPages;
+            
+            // 生成页码按钮
+            const pageNumbers = document.querySelector('#page-numbers');
+            pageNumbers.innerHTML = '';
+            
+            const maxVisiblePages = 5;
+            let startPage = Math.max(1, currentPage - Math.floor(maxVisiblePages / 2));
+            let endPage = Math.min(totalPages, startPage + maxVisiblePages - 1);
+            
+            if (endPage - startPage + 1 < maxVisiblePages) {
+                startPage = Math.max(1, endPage - maxVisiblePages + 1);
+            }
+            
+            for (let i = startPage; i <= endPage; i++) {
+                const button = document.createElement('button');
+                button.className = `px-3 py-1 border border-border-light rounded ${
+                    i === currentPage ? 'bg-primary text-white border-primary' : 'hover:bg-white'
+                }`;
+                button.textContent = i;
+                button.addEventListener('click', () => changePage(i));
+                pageNumbers.appendChild(button);
+            }
+        }
+
+        function handleSort(field) {
+            filteredScenes.sort((a, b) => {
+                if (a[field] < b[field]) return -1;
+                if (a[field] > b[field]) return 1;
+                return 0;
+            });
+            renderSceneTable();
+        }
+
+        function openSceneModal(sceneId = null) {
+            editingSceneId = sceneId;
+            const modal = document.querySelector('#scene-modal');
+            const title = document.querySelector('#modal-title');
+            const form = document.querySelector('#scene-form');
+            
+            title.textContent = sceneId ? '编辑场景' : '新建场景';
+            
+            // 重置表单
+            form.reset();
+            
+            if (sceneId) {
+                // 填充现有场景数据
+                const scene = scenes.find(s => s.id === sceneId);
+                if (scene) {
+                    document.querySelector('#scene-name').value = scene.name;
+                    document.querySelector('#scene-pov').value = scene.pov;
+                    document.querySelector('#scene-time').value = scene.time;
+                    document.querySelector('#scene-location').value = scene.location;
+                    document.querySelector('#scene-plot-point').value = scene.plotPoint;
+                    document.querySelector('#scene-conflict').value = scene.conflict;
+                    document.querySelector('#scene-goal').value = scene.goal;
+                }
+            }
+            
+            modal.classList.remove('hidden');
+        }
+
+        function closeSceneModal() {
+            document.querySelector('#scene-modal').classList.add('hidden');
+            editingSceneId = null;
+        }
+
+        function handleSceneSubmit(e) {
+            e.preventDefault();
+            
+            const formData = new FormData(e.target);
+            const sceneData = {
+                name: formData.get('scene-name'),
+                pov: formData.get('scene-pov'),
+                time: formData.get('scene-time'),
+                location: formData.get('scene-location'),
+                plotPoint: formData.get('scene-plot-point'),
+                conflict: formData.get('scene-conflict'),
+                goal: formData.get('scene-goal'),
+                status: editingSceneId ? scenes.find(s => s.id === editingSceneId).status : '草稿'
+            };
+            
+            if (editingSceneId) {
+                // 编辑现有场景
+                const index = scenes.findIndex(s => s.id === editingSceneId);
+                if (index !== -1) {
+                    scenes[index] = { ...scenes[index], ...sceneData };
+                }
+            } else {
+                // 新建场景
+                const newScene = {
+                    ...sceneData,
+                    id: Math.max(...scenes.map(s => s.id)) + 1,
+                    status: '草稿'
+                };
+                scenes.push(newScene);
+            }
+            
+            applyFilters(document.querySelector('#scene-search').value.toLowerCase());
+            closeSceneModal();
+            showNotification(editingSceneId ? '场景已更新' : '场景已创建');
+        }
+
+        function openSceneDrawer(sceneId) {
+            const scene = scenes.find(s => s.id === sceneId);
+            if (!scene) return;
+            
+            const drawer = document.querySelector('#scene-drawer');
+            const title = document.querySelector('#drawer-title');
+            const content = document.querySelector('#drawer-content');
+            
+            title.textContent = scene.name;
+            content.innerHTML = `
+                <div class="space-y-4">
+                    <div>
+                        <h4 class="text-sm font-medium text-text-primary mb-2">POV视角</h4>
+                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${getPovColor(scene.pov)}">
+                            ${scene.pov}
+                        </span>
+                    </div>
+                    <div>
+                        <h4 class="text-sm font-medium text-text-primary mb-2">时间设定</h4>
+                        <p class="text-sm text-text-secondary">${scene.time || '未设定'}</p>
+                    </div>
+                    <div>
+                        <h4 class="text-sm font-medium text-text-primary mb-2">地点设定</h4>
+                        <p class="text-sm text-text-secondary">${scene.location || '未设定'}</p>
+                    </div>
+                    <div>
+                        <h4 class="text-sm font-medium text-text-primary mb-2">关联情节点</h4>
+                        <p class="text-sm text-text-secondary">${scene.plotPoint || '未设定'}</p>
+                    </div>
+                    <div>
+                        <h4 class="text-sm font-medium text-text-primary mb-2">核心冲突</h4>
+                        <p class="text-sm text-text-secondary">${scene.conflict}</p>
+                    </div>
+                    <div>
+                        <h4 class="text-sm font-medium text-text-primary mb-2">预期目标</h4>
+                        <p class="text-sm text-text-secondary">${scene.goal || '未设定'}</p>
+                    </div>
+                    <div>
+                        <h4 class="text-sm font-medium text-text-primary mb-2">状态</h4>
+                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${getStatusColor(scene.status)}">
+                            ${scene.status}
+                        </span>
+                    </div>
+                </div>
+            `;
+            
+            // 存储当前查看的场景ID，用于编辑功能
+            document.querySelector('#edit-from-drawer').dataset.sceneId = sceneId;
+            
+            drawer.classList.remove('hidden');
+        }
+
+        function closeSceneDrawer() {
+            document.querySelector('#scene-drawer').classList.add('hidden');
+        }
+
+        function handleEditFromDrawer() {
+            const sceneId = parseInt(document.querySelector('#edit-from-drawer').dataset.sceneId);
+            closeSceneDrawer();
+            openSceneModal(sceneId);
+        }
+
+        function openDeleteModal(sceneId = null) {
+            editingSceneId = sceneId;
+            document.querySelector('#delete-modal').classList.remove('hidden');
+        }
+
+        function closeDeleteModal() {
+            document.querySelector('#delete-modal').classList.add('hidden');
+            editingSceneId = null;
+        }
+
+        function handleConfirmDelete() {
+            if (editingSceneId === 'batch') {
+                // 批量删除
+                scenes = scenes.filter(scene => !selectedScenes.has(scene.id));
+                selectedScenes.clear();
+            } else {
+                // 单个删除
+                scenes = scenes.filter(scene => scene.id !== editingSceneId);
+            }
+            
+            applyFilters(document.querySelector('#scene-search').value.toLowerCase());
+            closeDeleteModal();
+            showNotification('场景已删除');
+        }
+
+        function showNotification(message) {
+            const notification = document.createElement('div');
+            notification.className = 'fixed top-20 right-6 bg-success text-white px-4 py-2 rounded-lg shadow-lg z-50';
+            notification.textContent = message;
+            document.body.appendChild(notification);
+            
+            setTimeout(() => {
+                notification.remove();
+            }, 3000);
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,72 @@
+
+
+.pageWrapper {
+  background-color: #f8fafc;
+  min-height: 100vh;
+}
+
+.sidebarTransition {
+  transition: all 0.3s ease-in-out;
+}
+
+.cardHover:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+}
+
+.navItem:hover {
+  background-color: rgba(99, 102, 241, 0.1);
+  color: #6366f1;
+}
+
+.navItemActive {
+  background-color: #6366f1;
+  color: white;
+}
+
+.aiSuggestionItem {
+  transition: all 0.2s ease-in-out;
+}
+
+.aiSuggestionItem:hover {
+  background-color: rgba(99, 102, 241, 0.05);
+  border-color: #6366f1;
+}
+
+.aiSuggestionItemSelected {
+  background-color: rgba(99, 102, 241, 0.1);
+  border-color: #6366f1;
+}
+
+.loadingSpinner {
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+.fadeIn {
+  animation: fadeIn 0.3s ease-in-out;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.genreOptionSelected {
+  border-color: #6366f1 !important;
+  background-color: rgba(99, 102, 241, 0.05) !important;
+}
+
+.loglineStyleSelected {
+  background-color: #6366f1 !important;
+  color: white !important;
+}
+
+.loglineOptionSelected {
+  border-color: #6366f1 !important;
+}
+

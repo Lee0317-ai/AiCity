@@ -1,0 +1,745 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>墨境 - 用户设置</title>
+    <script src="https://unpkg.byted-static.com/coze/space_ppt_lib/1.0.3-alpha.12/lib/tailwindcss.js"></script>
+    <script src="https://unpkg.byted-static.com/fortawesome/fontawesome-free/6.7.2/js/all.min.js" data-auto-replace-svg="nest"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#6366f1',
+                        secondary: '#8b5cf6',
+                        tertiary: '#06b6d4',
+                        success: '#10b981',
+                        danger: '#ef4444',
+                        warning: '#f59e0b',
+                        info: '#3b82f6',
+                        'text-primary': '#1f2937',
+                        'text-secondary': '#6b7280',
+                        'bg-primary': '#f8fafc',
+                        'bg-secondary': '#f1f5f9',
+                        'border-light': '#e2e8f0',
+                        'card-shadow': '0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06)'
+                    },
+                    boxShadow: {
+                        'card': '0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06)',
+                        'card-hover': '0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05)'
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        .sidebar-transition {
+            transition: all 0.3s ease-in-out;
+        }
+        
+        .nav-item:hover {
+            background-color: rgba(99, 102, 241, 0.1);
+            color: #6366f1;
+        }
+        
+        .nav-item.active {
+            background-color: #6366f1;
+            color: white;
+        }
+        
+        .form-input-focus:focus {
+            outline: none;
+            border-color: #6366f1;
+            box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.2);
+        }
+        
+        .switch {
+            position: relative;
+            display: inline-block;
+            width: 48px;
+            height: 24px;
+        }
+        
+        .switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+        
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: #cbd5e1;
+            transition: .4s;
+            border-radius: 24px;
+        }
+        
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 18px;
+            width: 18px;
+            left: 3px;
+            bottom: 3px;
+            background-color: white;
+            transition: .4s;
+            border-radius: 50%;
+        }
+        
+        input:checked + .slider {
+            background-color: #6366f1;
+        }
+        
+        input:checked + .slider:before {
+            transform: translateX(24px);
+        }
+        
+        .avatar-upload {
+            position: relative;
+            display: inline-block;
+        }
+        
+        .avatar-overlay {
+            position: absolute;
+            bottom: 0;
+            right: 0;
+            background-color: #6366f1;
+            color: white;
+            border-radius: 50%;
+            width: 32px;
+            height: 32px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            border: 3px solid white;
+        }
+        
+        .avatar-overlay:hover {
+            background-color: #8b5cf6;
+        }
+    </style>
+</head>
+<body class="bg-bg-primary min-h-screen">
+    <!-- 顶部导航栏 -->
+    <header id="top-navbar" class="fixed top-0 left-0 right-0 bg-white border-b border-border-light h-16 z-50">
+        <div class="flex items-center justify-between h-full px-6">
+            <!-- Logo和品牌 -->
+            <div id="brand-section" class="flex items-center space-x-4">
+                <div id="logo" class="flex items-center space-x-2">
+                    <div class="w-8 h-8 bg-gradient-to-br from-primary to-secondary rounded-lg flex items-center justify-center">
+                        <i class="fas fa-feather-alt text-white text-sm"></i>
+                    </div>
+                    <span class="text-xl font-bold text-text-primary">墨境</span>
+                </div>
+            </div>
+            
+            <!-- 中央搜索框 -->
+            <div id="search-section" class="flex-1 max-w-md mx-8">
+                <div class="relative">
+                    <input 
+                        type="text" 
+                        id="global-search" 
+                        placeholder="搜索项目、角色、情节..." 
+                        class="w-full pl-10 pr-4 py-2 border border-border-light rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent"
+                    >
+                    <i class="fas fa-search absolute left-3 top-1/2 transform -translate-y-1/2 text-text-secondary"></i>
+                </div>
+            </div>
+            
+            <!-- 右侧操作区 -->
+            <div id="header-actions" class="flex items-center space-x-4">
+                <!-- 消息通知 -->
+                <button id="notification-btn" class="relative p-2 text-text-secondary hover:text-primary transition-colors">
+                    <i class="fas fa-bell text-lg"></i>
+                    <span class="absolute -top-1 -right-1 w-3 h-3 bg-danger rounded-full"></span>
+                </button>
+                
+                <!-- 用户头像和下拉菜单 -->
+                <div id="user-menu" class="relative">
+                    <button id="user-menu-btn" class="flex items-center space-x-2 p-1 rounded-lg hover:bg-bg-secondary transition-colors">
+                        <img 
+                            src="https://s.coze.cn/image/RCKvKgpa_LQ/" 
+                            alt="用户头像" 
+                            class="w-8 h-8 rounded-full"
+                            data-category="人物"
+                        >
+                        <span class="text-sm text-text-primary">张小明</span>
+                        <i class="fas fa-chevron-down text-xs text-text-secondary"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- 主布局容器 -->
+    <div id="main-layout" class="flex pt-16">
+        <!-- 左侧菜单 -->
+        <aside id="sidebar" class="fixed left-0 top-16 bottom-0 w-64 bg-white border-r border-border-light sidebar-transition z-40">
+            <div class="p-4">
+                <!-- 全局功能导航 -->
+                <nav id="global-navigation">
+                    <h3 class="text-sm font-medium text-text-secondary uppercase tracking-wide mb-3">全局功能</h3>
+                    <ul class="space-y-1">
+                        <li><a href="#" id="nav-dashboard" class="nav-item flex items-center px-3 py-2 rounded-lg text-sm transition-colors">
+                            <i class="fas fa-home w-5 text-center mr-3"></i>
+                            工作台
+                        </a></li>
+                        <li><a href="#" id="nav-inspiration" class="nav-item flex items-center px-3 py-2 rounded-lg text-sm transition-colors">
+                            <i class="fas fa-star w-5 text-center mr-3"></i>
+                            灵感收集
+                        </a></li>
+                        <li><a href="#" id="nav-analytics" class="nav-item flex items-center px-3 py-2 rounded-lg text-sm transition-colors">
+                            <i class="fas fa-chart-bar w-5 text-center mr-3"></i>
+                            数据分析
+                        </a></li>
+                        <li><a href="#" id="nav-templates" class="nav-item flex items-center px-3 py-2 rounded-lg text-sm transition-colors">
+                            <i class="fas fa-layer-group w-5 text-center mr-3"></i>
+                            模板管理
+                        </a></li>
+                        <li><a href="#" id="nav-settings" class="nav-item active flex items-center px-3 py-2 rounded-lg text-sm transition-colors">
+                            <i class="fas fa-cog w-5 text-center mr-3"></i>
+                            用户设置
+                        </a></li>
+                    </ul>
+                </nav>
+            </div>
+        </aside>
+
+        <!-- 主内容区 -->
+        <main id="main-content" class="flex-1 ml-64 p-6">
+            <!-- 页面头部 -->
+            <div id="page-header" class="mb-8">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <h1 class="text-2xl font-bold text-text-primary mb-2">用户设置</h1>
+                        <nav id="breadcrumb" class="text-sm text-text-secondary">
+                            <span>用户设置</span>
+                        </nav>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 个人资料管理区 -->
+            <section id="profile-section" class="mb-8">
+                <div class="bg-white rounded-xl shadow-card p-6">
+                    <h2 class="text-lg font-semibold text-text-primary mb-6">个人资料</h2>
+                    
+                    <form id="profile-form" class="space-y-6">
+                        <!-- 头像设置 -->
+                        <div class="flex items-center space-x-6">
+                            <div class="avatar-upload">
+                                <img 
+                                    id="user-avatar" 
+                                    src="https://s.coze.cn/image/7BHXcgaUMYg/" 
+                                    alt="用户头像" 
+                                    class="w-20 h-20 rounded-full border-4 border-border-light"
+                                    data-category="人物"
+                                >
+                                <div class="avatar-overlay">
+                                    <i class="fas fa-camera text-sm"></i>
+                                </div>
+                                <input type="file" id="avatar-input" accept="image/*" class="hidden">
+                            </div>
+                            <div>
+                                <h3 class="text-lg font-medium text-text-primary">张小明</h3>
+                                <p class="text-sm text-text-secondary">zhangxiaoming@example.com</p>
+                                <button type="button" id="change-avatar-btn" class="mt-2 text-sm text-primary hover:text-secondary transition-colors">
+                                    <i class="fas fa-camera mr-1"></i>更换头像
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- 基本信息 -->
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <div>
+                                <label for="nickname" class="block text-sm font-medium text-text-primary mb-2">昵称</label>
+                                <input 
+                                    type="text" 
+                                    id="nickname" 
+                                    name="nickname" 
+                                    value="张小明" 
+                                    class="w-full px-4 py-2 border border-border-light rounded-lg form-input-focus"
+                                    placeholder="请输入昵称"
+                                >
+                            </div>
+                            <div>
+                                <label for="email" class="block text-sm font-medium text-text-primary mb-2">邮箱</label>
+                                <input 
+                                    type="email" 
+                                    id="email" 
+                                    name="email" 
+                                    value="zhangxiaoming@example.com" 
+                                    class="w-full px-4 py-2 border border-border-light rounded-lg form-input-focus"
+                                    placeholder="请输入邮箱地址"
+                                    readonly
+                                >
+                                <p class="text-xs text-text-secondary mt-1">邮箱地址不可修改</p>
+                            </div>
+                        </div>
+
+                        <!-- 密码修改 -->
+                        <div class="border-t pt-6">
+                            <h3 class="text-md font-medium text-text-primary mb-4">修改密码</h3>
+                            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                                <div>
+                                    <label for="current-password" class="block text-sm font-medium text-text-primary mb-2">当前密码</label>
+                                    <input 
+                                        type="password" 
+                                        id="current-password" 
+                                        name="current-password" 
+                                        class="w-full px-4 py-2 border border-border-light rounded-lg form-input-focus"
+                                        placeholder="请输入当前密码"
+                                    >
+                                </div>
+                                <div>
+                                    <label for="new-password" class="block text-sm font-medium text-text-primary mb-2">新密码</label>
+                                    <input 
+                                        type="password" 
+                                        id="new-password" 
+                                        name="new-password" 
+                                        class="w-full px-4 py-2 border border-border-light rounded-lg form-input-focus"
+                                        placeholder="请输入新密码"
+                                    >
+                                </div>
+                                <div>
+                                    <label for="confirm-password" class="block text-sm font-medium text-text-primary mb-2">确认新密码</label>
+                                    <input 
+                                        type="password" 
+                                        id="confirm-password" 
+                                        name="confirm-password" 
+                                        class="w-full px-4 py-2 border border-border-light rounded-lg form-input-focus"
+                                        placeholder="请再次输入新密码"
+                                    >
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 保存按钮 -->
+                        <div class="flex justify-end space-x-4 pt-6 border-t">
+                            <button 
+                                type="button" 
+                                id="cancel-profile-btn" 
+                                class="px-6 py-2 border border-border-light text-text-secondary rounded-lg hover:bg-bg-secondary transition-colors"
+                            >
+                                取消
+                            </button>
+                            <button 
+                                type="submit" 
+                                id="save-profile-btn" 
+                                class="px-6 py-2 bg-primary text-white rounded-lg hover:bg-secondary transition-colors"
+                            >
+                                保存更改
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </section>
+
+            <!-- 通知设置区 -->
+            <section id="notification-section" class="mb-8">
+                <div class="bg-white rounded-xl shadow-card p-6">
+                    <h2 class="text-lg font-semibold text-text-primary mb-6">通知设置</h2>
+                    
+                    <form id="notification-form" class="space-y-6">
+                        <!-- 邮件通知 -->
+                        <div class="border-b pb-6">
+                            <h3 class="text-md font-medium text-text-primary mb-4">邮件通知</h3>
+                            <div class="space-y-4">
+                                <div class="flex items-center justify-between">
+                                    <div>
+                                        <label for="email-daily-summary" class="block text-sm font-medium text-text-primary">每日创作总结</label>
+                                        <p class="text-xs text-text-secondary">每天发送创作进度和统计数据</p>
+                                    </div>
+                                    <label class="switch">
+                                        <input type="checkbox" id="email-daily-summary" checked>
+                                        <span class="slider"></span>
+                                    </label>
+                                </div>
+                                <div class="flex items-center justify-between">
+                                    <div>
+                                        <label for="email-goal-reminder" class="block text-sm font-medium text-text-primary">目标提醒</label>
+                                        <p class="text-xs text-text-secondary">当接近或达到创作目标时通知</p>
+                                    </div>
+                                    <label class="switch">
+                                        <input type="checkbox" id="email-goal-reminder" checked>
+                                        <span class="slider"></span>
+                                    </label>
+                                </div>
+                                <div class="flex items-center justify-between">
+                                    <div>
+                                        <label for="email-collaboration" class="block text-sm font-medium text-text-primary">协作通知</label>
+                                        <p class="text-xs text-text-secondary">当有协作者修改或评论时通知</p>
+                                    </div>
+                                    <label class="switch">
+                                        <input type="checkbox" id="email-collaboration" checked>
+                                        <span class="slider"></span>
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 应用内通知 -->
+                        <div class="border-b pb-6">
+                            <h3 class="text-md font-medium text-text-primary mb-4">应用内通知</h3>
+                            <div class="space-y-4">
+                                <div class="flex items-center justify-between">
+                                    <div>
+                                        <label for="app-ai-suggestions" class="block text-sm font-medium text-text-primary">AI创作建议</label>
+                                        <p class="text-xs text-text-secondary">当AI生成新的创作建议时通知</p>
+                                    </div>
+                                    <label class="switch">
+                                        <input type="checkbox" id="app-ai-suggestions" checked>
+                                        <span class="slider"></span>
+                                    </label>
+                                </div>
+                                <div class="flex items-center justify-between">
+                                    <div>
+                                        <label for="app-review-completed" class="block text-sm font-medium text-text-primary">审核完成</label>
+                                        <p class="text-xs text-text-secondary">当作品审核完成时通知</p>
+                                    </div>
+                                    <label class="switch">
+                                        <input type="checkbox" id="app-review-completed" checked>
+                                        <span class="slider"></span>
+                                    </label>
+                                </div>
+                                <div class="flex items-center justify-between">
+                                    <div>
+                                        <label for="app-system-updates" class="block text-sm font-medium text-text-primary">系统更新</label>
+                                        <p class="text-xs text-text-secondary">当系统有新功能或更新时通知</p>
+                                    </div>
+                                    <label class="switch">
+                                        <input type="checkbox" id="app-system-updates">
+                                        <span class="slider"></span>
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 推送通知 -->
+                        <div>
+                            <h3 class="text-md font-medium text-text-primary mb-4">推送通知</h3>
+                            <div class="space-y-4">
+                                <div class="flex items-center justify-between">
+                                    <div>
+                                        <label for="push-mobile" class="block text-sm font-medium text-text-primary">移动端推送</label>
+                                        <p class="text-xs text-text-secondary">在移动设备上接收重要通知</p>
+                                    </div>
+                                    <label class="switch">
+                                        <input type="checkbox" id="push-mobile">
+                                        <span class="slider"></span>
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 保存按钮 -->
+                        <div class="flex justify-end space-x-4 pt-6 border-t">
+                            <button 
+                                type="button" 
+                                id="cancel-notification-btn" 
+                                class="px-6 py-2 border border-border-light text-text-secondary rounded-lg hover:bg-bg-secondary transition-colors"
+                            >
+                                取消
+                            </button>
+                            <button 
+                                type="submit" 
+                                id="save-notification-btn" 
+                                class="px-6 py-2 bg-primary text-white rounded-lg hover:bg-secondary transition-colors"
+                            >
+                                保存设置
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </section>
+
+            <!-- 多设备同步状态区 -->
+            <section id="sync-section" class="mb-8">
+                <div class="bg-white rounded-xl shadow-card p-6">
+                    <h2 class="text-lg font-semibold text-text-primary mb-6">多设备同步</h2>
+                    
+                    <div class="space-y-6">
+                        <!-- 同步状态 -->
+                        <div class="flex items-center justify-between p-4 bg-success bg-opacity-5 border border-success border-opacity-20 rounded-lg">
+                            <div class="flex items-center space-x-4">
+                                <div class="w-12 h-12 bg-success bg-opacity-10 rounded-lg flex items-center justify-center">
+                                    <i class="fas fa-sync-alt text-success text-xl"></i>
+                                </div>
+                                <div>
+                                    <h3 class="font-medium text-text-primary">同步状态</h3>
+                                    <p class="text-sm text-text-secondary">您的数据已在所有设备上同步</p>
+                                    <p class="text-xs text-text-secondary mt-1">最后同步时间：2024年1月15日 14:30</p>
+                                </div>
+                            </div>
+                            <span class="px-3 py-1 bg-success bg-opacity-10 text-success text-sm rounded-full">
+                                <i class="fas fa-check mr-1"></i>已同步
+                            </span>
+                        </div>
+
+                        <!-- 同步设备列表 -->
+                        <div>
+                            <h3 class="text-md font-medium text-text-primary mb-4">已连接设备</h3>
+                            <div class="space-y-3">
+                                <div class="flex items-center justify-between p-3 bg-bg-secondary rounded-lg">
+                                    <div class="flex items-center space-x-3">
+                                        <div class="w-10 h-10 bg-primary bg-opacity-10 rounded-lg flex items-center justify-center">
+                                            <i class="fas fa-desktop text-primary"></i>
+                                        </div>
+                                        <div>
+                                            <p class="font-medium text-text-primary">Windows PC</p>
+                                            <p class="text-xs text-text-secondary">Chrome 120.0 · 最后活动：刚刚</p>
+                                        </div>
+                                    </div>
+                                    <span class="text-xs text-success">当前设备</span>
+                                </div>
+                                <div class="flex items-center justify-between p-3 bg-bg-secondary rounded-lg">
+                                    <div class="flex items-center space-x-3">
+                                        <div class="w-10 h-10 bg-secondary bg-opacity-10 rounded-lg flex items-center justify-center">
+                                            <i class="fas fa-laptop text-secondary"></i>
+                                        </div>
+                                        <div>
+                                            <p class="font-medium text-text-primary">MacBook Pro</p>
+                                            <p class="text-xs text-text-secondary">Safari 17.0 · 最后活动：昨天</p>
+                                        </div>
+                                    </div>
+                                    <button class="text-text-secondary hover:text-danger text-sm">
+                                        <i class="fas fa-times"></i>
+                                    </button>
+                                </div>
+                                <div class="flex items-center justify-between p-3 bg-bg-secondary rounded-lg">
+                                    <div class="flex items-center space-x-3">
+                                        <div class="w-10 h-10 bg-tertiary bg-opacity-10 rounded-lg flex items-center justify-center">
+                                            <i class="fas fa-tablet-alt text-tertiary"></i>
+                                        </div>
+                                        <div>
+                                            <p class="font-medium text-text-primary">iPad Pro</p>
+                                            <p class="text-xs text-text-secondary">Safari 17.0 · 最后活动：3天前</p>
+                                        </div>
+                                    </div>
+                                    <button class="text-text-secondary hover:text-danger text-sm">
+                                        <i class="fas fa-times"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 同步操作 -->
+                        <div class="border-t pt-6">
+                            <div class="flex items-center justify-between">
+                                <div>
+                                    <h3 class="text-md font-medium text-text-primary">手动同步</h3>
+                                    <p class="text-sm text-text-secondary">立即同步所有设备的数据</p>
+                                </div>
+                                <button 
+                                    id="manual-sync-btn" 
+                                    class="px-6 py-2 bg-primary text-white rounded-lg hover:bg-secondary transition-colors flex items-center space-x-2"
+                                >
+                                    <i class="fas fa-sync-alt"></i>
+                                    <span>立即同步</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // 导航项点击事件
+            document.querySelector('#nav-dashboard').addEventListener('click', function(e) {
+                e.preventDefault();
+                window.location.href = 'P-DASHBOARD.html';
+            });
+
+            document.querySelector('#nav-inspiration').addEventListener('click', function(e) {
+                e.preventDefault();
+                window.location.href = 'P-INSPIRATION_COLLECTION.html';
+            });
+
+            document.querySelector('#nav-analytics').addEventListener('click', function(e) {
+                e.preventDefault();
+                window.location.href = 'P-DATA_ANALYTICS.html';
+            });
+
+            document.querySelector('#nav-templates').addEventListener('click', function(e) {
+                e.preventDefault();
+                window.location.href = 'P-TEMPLATE_MANAGEMENT.html';
+            });
+
+            // 头像上传功能
+            document.querySelector('#change-avatar-btn').addEventListener('click', function() {
+                document.querySelector('#avatar-input').click();
+            });
+
+            document.querySelector('.avatar-overlay').addEventListener('click', function() {
+                document.querySelector('#avatar-input').click();
+            });
+
+            document.querySelector('#avatar-input').addEventListener('change', function(e) {
+                const file = e.target.files[0];
+                if (file) {
+                    const reader = new FileReader();
+                    reader.onload = function(e) {
+                        document.querySelector('#user-avatar').src = e.target.result;
+                        showNotification('头像已更新');
+                    };
+                    reader.readAsDataURL(file);
+                }
+            });
+
+            // 个人资料表单提交
+            document.querySelector('#profile-form').addEventListener('submit', function(e) {
+                e.preventDefault();
+                
+                const nickname = document.querySelector('#nickname').value;
+                const currentPassword = document.querySelector('#current-password').value;
+                const newPassword = document.querySelector('#new-password').value;
+                const confirmPassword = document.querySelector('#confirm-password').value;
+
+                // 验证密码
+                if (newPassword && newPassword !== confirmPassword) {
+                    showNotification('新密码和确认密码不匹配', 'error');
+                    return;
+                }
+
+                // 模拟保存过程
+                const saveBtn = document.querySelector('#save-profile-btn');
+                const originalText = saveBtn.innerHTML;
+                saveBtn.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i>保存中...';
+                saveBtn.disabled = true;
+
+                setTimeout(() => {
+                    saveBtn.innerHTML = originalText;
+                    saveBtn.disabled = false;
+                    showNotification('个人资料已更新');
+                    
+                    // 重置密码字段
+                    document.querySelector('#current-password').value = '';
+                    document.querySelector('#new-password').value = '';
+                    document.querySelector('#confirm-password').value = '';
+                }, 1500);
+            });
+
+            // 个人资料取消按钮
+            document.querySelector('#cancel-profile-btn').addEventListener('click', function() {
+                // 重置表单到原始值
+                document.querySelector('#nickname').value = '张小明';
+                document.querySelector('#current-password').value = '';
+                document.querySelector('#new-password').value = '';
+                document.querySelector('#confirm-password').value = '';
+                showNotification('已取消修改');
+            });
+
+            // 通知设置表单提交
+            document.querySelector('#notification-form').addEventListener('submit', function(e) {
+                e.preventDefault();
+                
+                // 收集所有复选框状态
+                const notificationSettings = {};
+                const checkboxes = this.querySelectorAll('input[type="checkbox"]');
+                checkboxes.forEach(checkbox => {
+                    notificationSettings[checkbox.id] = checkbox.checked;
+                });
+
+                // 模拟保存过程
+                const saveBtn = document.querySelector('#save-notification-btn');
+                const originalText = saveBtn.innerHTML;
+                saveBtn.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i>保存中...';
+                saveBtn.disabled = true;
+
+                setTimeout(() => {
+                    saveBtn.innerHTML = originalText;
+                    saveBtn.disabled = false;
+                    showNotification('通知设置已更新');
+                }, 1000);
+            });
+
+            // 通知设置取消按钮
+            document.querySelector('#cancel-notification-btn').addEventListener('click', function() {
+                // 重置通知设置到默认状态
+                const defaultSettings = {
+                    'email-daily-summary': true,
+                    'email-goal-reminder': true,
+                    'email-collaboration': true,
+                    'app-ai-suggestions': true,
+                    'app-review-completed': true,
+                    'app-system-updates': false,
+                    'push-mobile': false
+                };
+
+                Object.keys(defaultSettings).forEach(id => {
+                    const checkbox = document.querySelector(`#${id}`);
+                    if (checkbox) {
+                        checkbox.checked = defaultSettings[id];
+                    }
+                });
+
+                showNotification('已恢复默认设置');
+            });
+
+            // 手动同步按钮
+            document.querySelector('#manual-sync-btn').addEventListener('click', function() {
+                const btn = this;
+                const originalText = btn.innerHTML;
+                btn.innerHTML = '<i class="fas fa-sync-alt fa-spin mr-2"></i>同步中...';
+                btn.disabled = true;
+
+                setTimeout(() => {
+                    btn.innerHTML = originalText;
+                    btn.disabled = false;
+                    showNotification('数据同步完成');
+                    
+                    // 更新同步时间
+                    const now = new Date();
+                    const timeString = now.toLocaleString('zh-CN', {
+                        year: 'numeric',
+                        month: 'long',
+                        day: 'numeric',
+                        hour: '2-digit',
+                        minute: '2-digit'
+                    });
+                    document.querySelector('#sync-section .text-xs.text-text-secondary').textContent = `最后同步时间：${timeString}`;
+                }, 2000);
+            });
+
+            // 设备移除按钮
+            document.querySelectorAll('#sync-section .fa-times').forEach(btn => {
+                btn.parentElement.addEventListener('click', function() {
+                    const deviceName = this.closest('.flex').querySelector('.font-medium').textContent;
+                    if (confirm(`确定要移除设备"${deviceName}"吗？`)) {
+                        this.closest('.flex').remove();
+                        showNotification(`设备"${deviceName}"已移除`);
+                    }
+                });
+            });
+
+            // 通知提示函数
+            function showNotification(message, type = 'success') {
+                const notification = document.createElement('div');
+                const bgColor = type === 'error' ? 'bg-danger' : 'bg-success';
+                const icon = type === 'error' ? 'fas fa-exclamation-circle' : 'fas fa-check-circle';
+                
+                notification.className = `fixed top-20 right-6 ${bgColor} text-white px-4 py-2 rounded-lg shadow-lg z-50 flex items-center space-x-2`;
+                notification.innerHTML = `
+                    <i class="${icon}"></i>
+                    <span>${message}</span>
+                `;
+                
+                document.body.appendChild(notification);
+                
+                setTimeout(() => {
+                    notification.remove();
+                }, 3000);
+            }
+        });
+    </script>
+</body>
+</html>

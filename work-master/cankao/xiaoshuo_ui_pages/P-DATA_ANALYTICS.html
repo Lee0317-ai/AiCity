@@ -1,0 +1,981 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>墨境 - 写作数据分析</title>
+    <script src="https://unpkg.byted-static.com/coze/space_ppt_lib/1.0.3-alpha.12/lib/tailwindcss.js"></script>
+    <script src="https://unpkg.byted-static.com/fortawesome/fontawesome-free/6.7.2/js/all.min.js" data-auto-replace-svg="nest"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#6366f1',
+                        secondary: '#8b5cf6',
+                        tertiary: '#06b6d4',
+                        success: '#10b981',
+                        danger: '#ef4444',
+                        warning: '#f59e0b',
+                        info: '#3b82f6',
+                        'text-primary': '#1f2937',
+                        'text-secondary': '#6b7280',
+                        'bg-primary': '#f8fafc',
+                        'bg-secondary': '#f1f5f9',
+                        'border-light': '#e2e8f0',
+                        'card-shadow': '0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06)'
+                    },
+                    boxShadow: {
+                        'card': '0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06)',
+                        'card-hover': '0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05)'
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        .sidebar-transition {
+            transition: all 0.3s ease-in-out;
+        }
+        
+        .card-hover:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+        }
+        
+        .nav-item:hover {
+            background-color: rgba(99, 102, 241, 0.1);
+            color: #6366f1;
+        }
+        
+        .nav-item.active {
+            background-color: #6366f1;
+            color: white;
+        }
+        
+        .chart-bar {
+            transition: all 0.3s ease;
+        }
+        
+        .chart-bar:hover {
+            opacity: 0.8;
+            transform: scaleY(1.05);
+        }
+        
+        .sentiment-positive {
+            background: linear-gradient(90deg, #10b981 0%, #059669 100%);
+        }
+        
+        .sentiment-neutral {
+            background: linear-gradient(90deg, #f59e0b 0%, #d97706 100%);
+        }
+        
+        .sentiment-negative {
+            background: linear-gradient(90deg, #ef4444 0%, #dc2626 100%);
+        }
+        
+        .vocab-gradient {
+            background: linear-gradient(90deg, #6366f1 0%, #8b5cf6 100%);
+        }
+    </style>
+</head>
+<body class="bg-bg-primary min-h-screen">
+    <!-- 顶部导航栏 -->
+    <header id="top-navbar" class="fixed top-0 left-0 right-0 bg-white border-b border-border-light h-16 z-50">
+        <div class="flex items-center justify-between h-full px-6">
+            <!-- Logo和品牌 -->
+            <div id="brand-section" class="flex items-center space-x-4">
+                <div id="logo" class="flex items-center space-x-2">
+                    <div class="w-8 h-8 bg-gradient-to-br from-primary to-secondary rounded-lg flex items-center justify-center">
+                        <i class="fas fa-feather-alt text-white text-sm"></i>
+                    </div>
+                    <span class="text-xl font-bold text-text-primary">墨境</span>
+                </div>
+            </div>
+            
+            <!-- 中央搜索框 -->
+            <div id="search-section" class="flex-1 max-w-md mx-8">
+                <div class="relative">
+                    <input 
+                        type="text" 
+                        id="global-search" 
+                        placeholder="搜索项目、角色、情节..." 
+                        class="w-full pl-10 pr-4 py-2 border border-border-light rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent"
+                    >
+                    <i class="fas fa-search absolute left-3 top-1/2 transform -translate-y-1/2 text-text-secondary"></i>
+                </div>
+            </div>
+            
+            <!-- 右侧操作区 -->
+            <div id="header-actions" class="flex items-center space-x-4">
+                <!-- 消息通知 -->
+                <button id="notification-btn" class="relative p-2 text-text-secondary hover:text-primary transition-colors">
+                    <i class="fas fa-bell text-lg"></i>
+                    <span class="absolute -top-1 -right-1 w-3 h-3 bg-danger rounded-full"></span>
+                </button>
+                
+                <!-- 用户头像和下拉菜单 -->
+                <div id="user-menu" class="relative">
+                    <button id="user-menu-btn" class="flex items-center space-x-2 p-1 rounded-lg hover:bg-bg-secondary transition-colors">
+                        <img 
+                            src="https://s.coze.cn/image/0eXNQHkPxDg/" 
+                            alt="用户头像" 
+                            class="w-8 h-8 rounded-full"
+                            data-category="人物"
+                        >
+                        <span class="text-sm text-text-primary">张小明</span>
+                        <i class="fas fa-chevron-down text-xs text-text-secondary"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- 主布局容器 -->
+    <div id="main-layout" class="flex pt-16">
+        <!-- 左侧菜单 -->
+        <aside id="sidebar" class="fixed left-0 top-16 bottom-0 w-64 bg-white border-r border-border-light sidebar-transition z-40">
+            <div class="p-4">
+                <!-- 全局功能导航 -->
+                <nav id="global-navigation">
+                    <h3 class="text-sm font-medium text-text-secondary uppercase tracking-wide mb-3">全局功能</h3>
+                    <ul class="space-y-1">
+                        <li><a href="#" id="nav-dashboard" class="nav-item flex items-center px-3 py-2 rounded-lg text-sm transition-colors">
+                            <i class="fas fa-home w-5 text-center mr-3"></i>
+                            工作台
+                        </a></li>
+                        <li><a href="#" id="nav-inspiration" class="nav-item flex items-center px-3 py-2 rounded-lg text-sm transition-colors">
+                            <i class="fas fa-star w-5 text-center mr-3"></i>
+                            灵感收集
+                        </a></li>
+                        <li><a href="#" id="nav-analytics" class="nav-item active flex items-center px-3 py-2 rounded-lg text-sm transition-colors">
+                            <i class="fas fa-chart-bar w-5 text-center mr-3"></i>
+                            数据分析
+                        </a></li>
+                        <li><a href="#" id="nav-templates" class="nav-item flex items-center px-3 py-2 rounded-lg text-sm transition-colors">
+                            <i class="fas fa-layer-group w-5 text-center mr-3"></i>
+                            模板管理
+                        </a></li>
+                        <li><a href="#" id="nav-settings" class="nav-item flex items-center px-3 py-2 rounded-lg text-sm transition-colors">
+                            <i class="fas fa-cog w-5 text-center mr-3"></i>
+                            用户设置
+                        </a></li>
+                    </ul>
+                </nav>
+            </div>
+        </aside>
+
+        <!-- 主内容区 -->
+        <main id="main-content" class="flex-1 ml-64 p-6">
+            <!-- 页面头部 -->
+            <div id="page-header" class="mb-8">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <h1 class="text-2xl font-bold text-text-primary mb-2">写作数据分析</h1>
+                        <nav id="breadcrumb" class="text-sm text-text-secondary">
+                            <span>数据分析</span>
+                        </nav>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 写作字数统计区 -->
+            <section id="word-count-stats" class="mb-8">
+                <h2 class="text-lg font-semibold text-text-primary mb-4">写作字数统计</h2>
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <!-- 总字数趋势 -->
+                    <div id="word-trend-chart" class="bg-white rounded-xl p-6 shadow-card">
+                        <div class="flex items-center justify-between mb-4">
+                            <h3 class="font-medium text-text-primary">月度写作趋势</h3>
+                            <select id="trend-period-selector" class="text-sm border border-border-light rounded-lg px-3 py-1">
+                                <option value="3">近3个月</option>
+                                <option value="6">近6个月</option>
+                                <option value="12" selected>近12个月</option>
+                            </select>
+                        </div>
+                        <div class="h-64 flex items-end justify-between space-x-3">
+                            <div class="flex flex-col items-center space-y-2" data-month="1">
+                                <div class="w-8 bg-primary rounded-t chart-bar" style="height: 45%"></div>
+                                <span class="text-xs text-text-secondary">1月</span>
+                            </div>
+                            <div class="flex flex-col items-center space-y-2" data-month="2">
+                                <div class="w-8 bg-primary rounded-t chart-bar" style="height: 60%"></div>
+                                <span class="text-xs text-text-secondary">2月</span>
+                            </div>
+                            <div class="flex flex-col items-center space-y-2" data-month="3">
+                                <div class="w-8 bg-primary rounded-t chart-bar" style="height: 35%"></div>
+                                <span class="text-xs text-text-secondary">3月</span>
+                            </div>
+                            <div class="flex flex-col items-center space-y-2" data-month="4">
+                                <div class="w-8 bg-primary rounded-t chart-bar" style="height: 75%"></div>
+                                <span class="text-xs text-text-secondary">4月</span>
+                            </div>
+                            <div class="flex flex-col items-center space-y-2" data-month="5">
+                                <div class="w-8 bg-primary rounded-t chart-bar" style="height: 85%"></div>
+                                <span class="text-xs text-text-secondary">5月</span>
+                            </div>
+                            <div class="flex flex-col items-center space-y-2" data-month="6">
+                                <div class="w-8 bg-primary rounded-t chart-bar" style="height: 90%"></div>
+                                <span class="text-xs text-text-secondary">6月</span>
+                            </div>
+                            <div class="flex flex-col items-center space-y-2" data-month="7">
+                                <div class="w-8 bg-primary rounded-t chart-bar" style="height: 65%"></div>
+                                <span class="text-xs text-text-secondary">7月</span>
+                            </div>
+                            <div class="flex flex-col items-center space-y-2" data-month="8">
+                                <div class="w-8 bg-primary rounded-t chart-bar" style="height: 70%"></div>
+                                <span class="text-xs text-text-secondary">8月</span>
+                            </div>
+                            <div class="flex flex-col items-center space-y-2" data-month="9">
+                                <div class="w-8 bg-primary rounded-t chart-bar" style="height: 80%"></div>
+                                <span class="text-xs text-text-secondary">9月</span>
+                            </div>
+                            <div class="flex flex-col items-center space-y-2" data-month="10">
+                                <div class="w-8 bg-primary rounded-t chart-bar" style="height: 95%"></div>
+                                <span class="text-xs text-text-secondary">10月</span>
+                            </div>
+                            <div class="flex flex-col items-center space-y-2" data-month="11">
+                                <div class="w-8 bg-primary rounded-t chart-bar" style="height: 78%"></div>
+                                <span class="text-xs text-text-secondary">11月</span>
+                            </div>
+                            <div class="flex flex-col items-center space-y-2" data-month="12">
+                                <div class="w-8 bg-primary rounded-t chart-bar" style="height: 88%"></div>
+                                <span class="text-xs text-text-secondary">12月</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 字数统计卡片 -->
+                    <div id="word-stats-cards" class="grid grid-cols-2 gap-4">
+                        <div class="bg-white rounded-xl p-6 shadow-card">
+                            <div class="flex items-center justify-between mb-4">
+                                <div class="w-12 h-12 bg-primary bg-opacity-10 rounded-lg flex items-center justify-center">
+                                    <i class="fas fa-file-alt text-primary text-xl"></i>
+                                </div>
+                                <span class="text-xs text-success bg-success bg-opacity-10 px-2 py-1 rounded-full">+12%</span>
+                            </div>
+                            <div class="text-2xl font-bold text-text-primary mb-1">156,780</div>
+                            <div class="text-sm text-text-secondary">总字数</div>
+                            <div class="mt-3 text-xs text-text-secondary">
+                                较上月增长 16,420 字
+                            </div>
+                        </div>
+
+                        <div class="bg-white rounded-xl p-6 shadow-card">
+                            <div class="flex items-center justify-between mb-4">
+                                <div class="w-12 h-12 bg-secondary bg-opacity-10 rounded-lg flex items-center justify-center">
+                                    <i class="fas fa-calendar-day text-secondary text-xl"></i>
+                                </div>
+                                <span class="text-xs text-success bg-success bg-opacity-10 px-2 py-1 rounded-full">+500</span>
+                            </div>
+                            <div class="text-2xl font-bold text-text-primary mb-1">2,340</div>
+                            <div class="text-sm text-text-secondary">日均字数</div>
+                            <div class="mt-3 text-xs text-text-secondary">
+                                本周平均 2,840 字/天
+                            </div>
+                        </div>
+
+                        <div class="bg-white rounded-xl p-6 shadow-card">
+                            <div class="flex items-center justify-between mb-4">
+                                <div class="w-12 h-12 bg-tertiary bg-opacity-10 rounded-lg flex items-center justify-center">
+                                    <i class="fas fa-chart-line text-tertiary text-xl"></i>
+                                </div>
+                                <span class="text-xs text-success bg-success bg-opacity-10 px-2 py-1 rounded-full">+8.5%</span>
+                            </div>
+                            <div class="text-2xl font-bold text-text-primary mb-1">45,670</div>
+                            <div class="text-sm text-text-secondary">本月字数</div>
+                            <div class="mt-3 text-xs text-text-secondary">
+                                目标: 50,000 字 (91.3%)
+                            </div>
+                        </div>
+
+                        <div class="bg-white rounded-xl p-6 shadow-card">
+                            <div class="flex items-center justify-between mb-4">
+                                <div class="w-12 h-12 bg-warning bg-opacity-10 rounded-lg flex items-center justify-center">
+                                    <i class="fas fa-fire text-warning text-xl"></i>
+                                </div>
+                                <span class="text-xs text-success bg-success bg-opacity-10 px-2 py-1 rounded-full">连续</span>
+                            </div>
+                            <div class="text-2xl font-bold text-text-primary mb-1">12</div>
+                            <div class="text-sm text-text-secondary">连续创作天数</div>
+                            <div class="mt-3 text-xs text-text-secondary">
+                                最长记录: 28 天
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 写作频率分析区 -->
+            <section id="writing-frequency" class="mb-8">
+                <h2 class="text-lg font-semibold text-text-primary mb-4">写作频率分析</h2>
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <!-- 周写作分布 -->
+                    <div id="weekly-distribution" class="bg-white rounded-xl p-6 shadow-card">
+                        <h3 class="font-medium text-text-primary mb-4">周写作分布</h3>
+                        <div class="space-y-4">
+                            <div class="flex items-center justify-between">
+                                <span class="text-sm font-medium text-text-primary">周一</span>
+                                <div class="flex items-center space-x-2">
+                                    <div class="w-32 bg-gray-200 rounded-full h-2">
+                                        <div class="bg-primary h-2 rounded-full" style="width: 75%"></div>
+                                    </div>
+                                    <span class="text-xs text-text-secondary">75%</span>
+                                </div>
+                            </div>
+                            <div class="flex items-center justify-between">
+                                <span class="text-sm font-medium text-text-primary">周二</span>
+                                <div class="flex items-center space-x-2">
+                                    <div class="w-32 bg-gray-200 rounded-full h-2">
+                                        <div class="bg-primary h-2 rounded-full" style="width: 90%"></div>
+                                    </div>
+                                    <span class="text-xs text-text-secondary">90%</span>
+                                </div>
+                            </div>
+                            <div class="flex items-center justify-between">
+                                <span class="text-sm font-medium text-text-primary">周三</span>
+                                <div class="flex items-center space-x-2">
+                                    <div class="w-32 bg-gray-200 rounded-full h-2">
+                                        <div class="bg-primary h-2 rounded-full" style="width: 65%"></div>
+                                    </div>
+                                    <span class="text-xs text-text-secondary">65%</span>
+                                </div>
+                            </div>
+                            <div class="flex items-center justify-between">
+                                <span class="text-sm font-medium text-text-primary">周四</span>
+                                <div class="flex items-center space-x-2">
+                                    <div class="w-32 bg-gray-200 rounded-full h-2">
+                                        <div class="bg-primary h-2 rounded-full" style="width: 85%"></div>
+                                    </div>
+                                    <span class="text-xs text-text-secondary">85%</span>
+                                </div>
+                            </div>
+                            <div class="flex items-center justify-between">
+                                <span class="text-sm font-medium text-text-primary">周五</span>
+                                <div class="flex items-center space-x-2">
+                                    <div class="w-32 bg-gray-200 rounded-full h-2">
+                                        <div class="bg-primary h-2 rounded-full" style="width: 95%"></div>
+                                    </div>
+                                    <span class="text-xs text-text-secondary">95%</span>
+                                </div>
+                            </div>
+                            <div class="flex items-center justify-between">
+                                <span class="text-sm font-medium text-text-primary">周六</span>
+                                <div class="flex items-center space-x-2">
+                                    <div class="w-32 bg-gray-200 rounded-full h-2">
+                                        <div class="bg-primary h-2 rounded-full" style="width: 70%"></div>
+                                    </div>
+                                    <span class="text-xs text-text-secondary">70%</span>
+                                </div>
+                            </div>
+                            <div class="flex items-center justify-between">
+                                <span class="text-sm font-medium text-text-primary">周日</span>
+                                <div class="flex items-center space-x-2">
+                                    <div class="w-32 bg-gray-200 rounded-full h-2">
+                                        <div class="bg-primary h-2 rounded-full" style="width: 60%"></div>
+                                    </div>
+                                    <span class="text-xs text-text-secondary">60%</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 时段分析 -->
+                    <div id="time-analysis" class="bg-white rounded-xl p-6 shadow-card">
+                        <h3 class="font-medium text-text-primary mb-4">写作时段分析</h3>
+                        <div class="space-y-4">
+                            <div class="flex items-center justify-between">
+                                <span class="text-sm font-medium text-text-primary">早晨 (6-12点)</span>
+                                <div class="flex items-center space-x-2">
+                                    <div class="w-32 bg-gray-200 rounded-full h-2">
+                                        <div class="bg-secondary h-2 rounded-full" style="width: 45%"></div>
+                                    </div>
+                                    <span class="text-xs text-text-secondary">45%</span>
+                                </div>
+                            </div>
+                            <div class="flex items-center justify-between">
+                                <span class="text-sm font-medium text-text-primary">下午 (12-18点)</span>
+                                <div class="flex items-center space-x-2">
+                                    <div class="w-32 bg-gray-200 rounded-full h-2">
+                                        <div class="bg-secondary h-2 rounded-full" style="width: 30%"></div>
+                                    </div>
+                                    <span class="text-xs text-text-secondary">30%</span>
+                                </div>
+                            </div>
+                            <div class="flex items-center justify-between">
+                                <span class="text-sm font-medium text-text-primary">晚上 (18-24点)</span>
+                                <div class="flex items-center space-x-2">
+                                    <div class="w-32 bg-gray-200 rounded-full h-2">
+                                        <div class="bg-secondary h-2 rounded-full" style="width: 85%"></div>
+                                    </div>
+                                    <span class="text-xs text-text-secondary">85%</span>
+                                </div>
+                            </div>
+                            <div class="flex items-center justify-between">
+                                <span class="text-sm font-medium text-text-primary">深夜 (0-6点)</span>
+                                <div class="flex items-center space-x-2">
+                                    <div class="w-32 bg-gray-200 rounded-full h-2">
+                                        <div class="bg-secondary h-2 rounded-full" style="width: 20%"></div>
+                                    </div>
+                                    <span class="text-xs text-text-secondary">20%</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="mt-6 p-4 bg-bg-secondary rounded-lg">
+                            <div class="flex items-center space-x-2 mb-2">
+                                <i class="fas fa-lightbulb text-warning text-sm"></i>
+                                <span class="text-sm font-medium text-text-primary">最佳写作时段</span>
+                            </div>
+                            <p class="text-sm text-text-secondary">晚上 19:00-22:00 是您的黄金写作时间，建议在此时段安排主要创作任务。</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 章节长度分布区 -->
+            <section id="chapter-distribution" class="mb-8">
+                <h2 class="text-lg font-semibold text-text-primary mb-4">章节长度分布</h2>
+                <div class="bg-white rounded-xl p-6 shadow-card">
+                    <div class="flex items-center justify-between mb-6">
+                        <h3 class="font-medium text-text-primary">各章节字数统计</h3>
+                        <select id="chapter-project-selector" class="text-sm border border-border-light rounded-lg px-3 py-1">
+                            <option value="project1">《星际迷航：新纪元》</option>
+                            <option value="project2">《魔法学院日记》</option>
+                        </select>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                        <div class="bg-bg-secondary rounded-lg p-4">
+                            <div class="flex items-center justify-between mb-2">
+                                <span class="text-sm font-medium text-text-primary">第1章</span>
+                                <span class="text-xs text-text-secondary">3,450字</span>
+                            </div>
+                            <div class="w-full bg-gray-200 rounded-full h-2">
+                                <div class="bg-tertiary h-2 rounded-full" style="width: 69%"></div>
+                            </div>
+                        </div>
+                        <div class="bg-bg-secondary rounded-lg p-4">
+                            <div class="flex items-center justify-between mb-2">
+                                <span class="text-sm font-medium text-text-primary">第2章</span>
+                                <span class="text-xs text-text-secondary">4,230字</span>
+                            </div>
+                            <div class="w-full bg-gray-200 rounded-full h-2">
+                                <div class="bg-tertiary h-2 rounded-full" style="width: 85%"></div>
+                            </div>
+                        </div>
+                        <div class="bg-bg-secondary rounded-lg p-4">
+                            <div class="flex items-center justify-between mb-2">
+                                <span class="text-sm font-medium text-text-primary">第3章</span>
+                                <span class="text-xs text-text-secondary">2,890字</span>
+                            </div>
+                            <div class="w-full bg-gray-200 rounded-full h-2">
+                                <div class="bg-tertiary h-2 rounded-full" style="width: 58%"></div>
+                            </div>
+                        </div>
+                        <div class="bg-bg-secondary rounded-lg p-4">
+                            <div class="flex items-center justify-between mb-2">
+                                <span class="text-sm font-medium text-text-primary">第4章</span>
+                                <span class="text-xs text-text-secondary">5,120字</span>
+                            </div>
+                            <div class="w-full bg-gray-200 rounded-full h-2">
+                                <div class="bg-tertiary h-2 rounded-full" style="width: 100%"></div>
+                            </div>
+                        </div>
+                        <div class="bg-bg-secondary rounded-lg p-4">
+                            <div class="flex items-center justify-between mb-2">
+                                <span class="text-sm font-medium text-text-primary">第5章</span>
+                                <span class="text-xs text-text-secondary">3,870字</span>
+                            </div>
+                            <div class="w-full bg-gray-200 rounded-full h-2">
+                                <div class="bg-tertiary h-2 rounded-full" style="width: 76%"></div>
+                            </div>
+                        </div>
+                        <div class="bg-bg-secondary rounded-lg p-4">
+                            <div class="flex items-center justify-between mb-2">
+                                <span class="text-sm font-medium text-text-primary">第6章</span>
+                                <span class="text-xs text-text-secondary">4,560字</span>
+                            </div>
+                            <div class="w-full bg-gray-200 rounded-full h-2">
+                                <div class="bg-tertiary h-2 rounded-full" style="width: 89%"></div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="mt-6 p-4 bg-primary bg-opacity-5 rounded-lg">
+                        <div class="flex items-center space-x-2 mb-2">
+                            <i class="fas fa-chart-pie text-primary text-sm"></i>
+                            <span class="text-sm font-medium text-text-primary">章节长度分析</span>
+                        </div>
+                        <p class="text-sm text-text-secondary">您的章节平均长度为 3,990 字，标准差为 780 字，章节长度较为稳定。建议保持当前节奏。</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 角色出场次数统计区 -->
+            <section id="character-activity" class="mb-8">
+                <h2 class="text-lg font-semibold text-text-primary mb-4">角色出场次数统计</h2>
+                <div class="bg-white rounded-xl p-6 shadow-card">
+                    <h3 class="font-medium text-text-primary mb-4">主要角色活跃度</h3>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div class="space-y-4">
+                            <div class="flex items-center justify-between">
+                                <div class="flex items-center space-x-3">
+                                    <div class="w-3 h-3 bg-primary rounded-full"></div>
+                                    <span class="text-sm font-medium">亚历克斯·陈</span>
+                                </div>
+                                <div class="flex items-center space-x-2">
+                                    <div class="w-24 bg-gray-200 rounded-full h-2">
+                                        <div class="bg-primary h-2 rounded-full" style="width: 85%"></div>
+                                    </div>
+                                    <span class="text-xs text-text-secondary">85%</span>
+                                </div>
+                            </div>
+                            <div class="flex items-center justify-between">
+                                <div class="flex items-center space-x-3">
+                                    <div class="w-3 h-3 bg-secondary rounded-full"></div>
+                                    <span class="text-sm font-medium">莉娜·沃克</span>
+                                </div>
+                                <div class="flex items-center space-x-2">
+                                    <div class="w-24 bg-gray-200 rounded-full h-2">
+                                        <div class="bg-secondary h-2 rounded-full" style="width: 72%"></div>
+                                    </div>
+                                    <span class="text-xs text-text-secondary">72%</span>
+                                </div>
+                            </div>
+                            <div class="flex items-center justify-between">
+                                <div class="flex items-center space-x-3">
+                                    <div class="w-3 h-3 bg-tertiary rounded-full"></div>
+                                    <span class="text-sm font-medium">马库斯·约翰逊</span>
+                                </div>
+                                <div class="flex items-center space-x-2">
+                                    <div class="w-24 bg-gray-200 rounded-full h-2">
+                                        <div class="bg-tertiary h-2 rounded-full" style="width: 45%"></div>
+                                    </div>
+                                    <span class="text-xs text-text-secondary">45%</span>
+                                </div>
+                            </div>
+                            <div class="flex items-center justify-between">
+                                <div class="flex items-center space-x-3">
+                                    <div class="w-3 h-3 bg-warning rounded-full"></div>
+                                    <span class="text-sm font-medium">伊芙·罗斯托娃</span>
+                                </div>
+                                <div class="flex items-center space-x-2">
+                                    <div class="w-24 bg-gray-200 rounded-full h-2">
+                                        <div class="bg-warning h-2 rounded-full" style="width: 38%"></div>
+                                    </div>
+                                    <span class="text-xs text-text-secondary">38%</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="bg-bg-secondary rounded-lg p-4">
+                            <h4 class="font-medium text-text-primary mb-3">角色平衡建议</h4>
+                            <ul class="space-y-2 text-sm text-text-secondary">
+                                <li class="flex items-start space-x-2">
+                                    <i class="fas fa-check text-success mt-1 text-xs"></i>
+                                    <span>主角亚历克斯·陈的出场率适中，形象丰满</span>
+                                </li>
+                                <li class="flex items-start space-x-2">
+                                    <i class="fas fa-check text-success mt-1 text-xs"></i>
+                                    <span>女主角莉娜·沃克的戏份分配合理</span>
+                                </li>
+                                <li class="flex items-start space-x-2">
+                                    <i class="fas fa-exclamation-triangle text-warning mt-1 text-xs"></i>
+                                    <span>配角马库斯·约翰逊出场较少，建议增加戏份</span>
+                                </li>
+                                <li class="flex items-start space-x-2">
+                                    <i class="fas fa-lightbulb text-primary mt-1 text-xs"></i>
+                                    <span>反派伊芙·罗斯托娃可在后续章节中增加出场</span>
+                                </li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 情感基调分析区 -->
+            <section id="sentiment-analysis" class="mb-8">
+                <h2 class="text-lg font-semibold text-text-primary mb-4">情感基调分析</h2>
+                <div class="bg-white rounded-xl p-6 shadow-card">
+                    <h3 class="font-medium text-text-primary mb-4">小说情感变化趋势</h3>
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                        <!-- 情感分布 -->
+                        <div id="sentiment-distribution">
+                            <h4 class="font-medium text-text-primary mb-3">整体情感分布</h4>
+                            <div class="space-y-4">
+                                <div class="flex items-center justify-between">
+                                    <span class="text-sm font-medium text-text-primary">积极情感</span>
+                                    <div class="flex items-center space-x-2">
+                                        <div class="w-24 bg-gray-200 rounded-full h-2">
+                                            <div class="sentiment-positive h-2 rounded-full" style="width: 62%"></div>
+                                        </div>
+                                        <span class="text-xs text-text-secondary">62%</span>
+                                    </div>
+                                </div>
+                                <div class="flex items-center justify-between">
+                                    <span class="text-sm font-medium text-text-primary">中性情感</span>
+                                    <div class="flex items-center space-x-2">
+                                        <div class="w-24 bg-gray-200 rounded-full h-2">
+                                            <div class="sentiment-neutral h-2 rounded-full" style="width: 28%"></div>
+                                        </div>
+                                        <span class="text-xs text-text-secondary">28%</span>
+                                    </div>
+                                </div>
+                                <div class="flex items-center justify-between">
+                                    <span class="text-sm font-medium text-text-primary">消极情感</span>
+                                    <div class="flex items-center space-x-2">
+                                        <div class="w-24 bg-gray-200 rounded-full h-2">
+                                            <div class="sentiment-negative h-2 rounded-full" style="width: 10%"></div>
+                                        </div>
+                                        <span class="text-xs text-text-secondary">10%</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 情感变化图表 -->
+                        <div id="sentiment-trend">
+                            <h4 class="font-medium text-text-primary mb-3">章节情感变化</h4>
+                            <div class="h-32 flex items-end justify-between space-x-2">
+                                <div class="flex flex-col items-center space-y-2">
+                                    <div class="w-6 bg-success rounded-t" style="height: 70%"></div>
+                                    <span class="text-xs text-text-secondary">1</span>
+                                </div>
+                                <div class="flex flex-col items-center space-y-2">
+                                    <div class="w-6 bg-warning rounded-t" style="height: 45%"></div>
+                                    <span class="text-xs text-text-secondary">2</span>
+                                </div>
+                                <div class="flex flex-col items-center space-y-2">
+                                    <div class="w-6 bg-success rounded-t" style="height: 85%"></div>
+                                    <span class="text-xs text-text-secondary">3</span>
+                                </div>
+                                <div class="flex flex-col items-center space-y-2">
+                                    <div class="w-6 bg-danger rounded-t" style="height: 30%"></div>
+                                    <span class="text-xs text-text-secondary">4</span>
+                                </div>
+                                <div class="flex flex-col items-center space-y-2">
+                                    <div class="w-6 bg-success rounded-t" style="height: 60%"></div>
+                                    <span class="text-xs text-text-secondary">5</span>
+                                </div>
+                                <div class="flex flex-col items-center space-y-2">
+                                    <div class="w-6 bg-warning rounded-t" style="height: 55%"></div>
+                                    <span class="text-xs text-text-secondary">6</span>
+                                </div>
+                            </div>
+                            <div class="mt-4 flex justify-center space-x-4 text-xs text-text-secondary">
+                                <span class="flex items-center space-x-1">
+                                    <div class="w-3 h-3 bg-success rounded-full"></div>
+                                    <span>积极</span>
+                                </span>
+                                <span class="flex items-center space-x-1">
+                                    <div class="w-3 h-3 bg-warning rounded-full"></div>
+                                    <span>中性</span>
+                                </span>
+                                <span class="flex items-center space-x-1">
+                                    <div class="w-3 h-3 bg-danger rounded-full"></div>
+                                    <span>消极</span>
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="mt-6 p-4 bg-success bg-opacity-5 rounded-lg">
+                        <div class="flex items-center space-x-2 mb-2">
+                            <i class="fas fa-heart text-success text-sm"></i>
+                            <span class="text-sm font-medium text-text-primary">情感分析总结</span>
+                        </div>
+                        <p class="text-sm text-text-secondary">您的小说整体情感基调积极向上（62%），情感变化丰富，建议在后续章节中适当增加冲突和转折，使情感更加立体。</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 词汇丰富度分析区 -->
+            <section id="vocab-analysis" class="mb-8">
+                <h2 class="text-lg font-semibold text-text-primary mb-4">词汇丰富度分析</h2>
+                <div class="bg-white rounded-xl p-6 shadow-card">
+                    <h3 class="font-medium text-text-primary mb-4">写作词汇统计</h3>
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                        <!-- 词汇指标 -->
+                        <div id="vocab-metrics" class="space-y-4">
+                            <div class="bg-bg-secondary rounded-lg p-4">
+                                <div class="flex items-center justify-between mb-2">
+                                    <span class="text-sm font-medium text-text-primary">词汇总量</span>
+                                    <span class="text-lg font-bold text-primary">8,942</span>
+                                </div>
+                                <div class="text-xs text-text-secondary">
+                                    总字数: 156,780 | 平均每词出现: 17.5 次
+                                </div>
+                            </div>
+                            <div class="bg-bg-secondary rounded-lg p-4">
+                                <div class="flex items-center justify-between mb-2">
+                                    <span class="text-sm font-medium text-text-primary">词汇多样性指数</span>
+                                    <span class="text-lg font-bold text-secondary">0.78</span>
+                                </div>
+                                <div class="text-xs text-text-secondary">
+                                    优秀水平 (0.75-0.85)
+                                </div>
+                            </div>
+                            <div class="bg-bg-secondary rounded-lg p-4">
+                                <div class="flex items-center justify-between mb-2">
+                                    <span class="text-sm font-medium text-text-primary">平均句长</span>
+                                    <span class="text-lg font-bold text-tertiary">18.2</span>
+                                </div>
+                                <div class="text-xs text-text-secondary">
+                                    词/句 | 标准范围: 15-25
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 词汇使用频率 -->
+                        <div id="vocab-frequency">
+                            <h4 class="font-medium text-text-primary mb-3">常用词汇频率</h4>
+                            <div class="space-y-3">
+                                <div class="flex items-center justify-between">
+                                    <span class="text-sm text-text-primary">的</span>
+                                    <div class="flex items-center space-x-2">
+                                        <div class="w-32 bg-gray-200 rounded-full h-2">
+                                            <div class="vocab-gradient h-2 rounded-full" style="width: 100%"></div>
+                                        </div>
+                                        <span class="text-xs text-text-secondary">3,247次</span>
+                                    </div>
+                                </div>
+                                <div class="flex items-center justify-between">
+                                    <span class="text-sm text-text-primary">是</span>
+                                    <div class="flex items-center space-x-2">
+                                        <div class="w-32 bg-gray-200 rounded-full h-2">
+                                            <div class="vocab-gradient h-2 rounded-full" style="width: 75%"></div>
+                                        </div>
+                                        <span class="text-xs text-text-secondary">2,435次</span>
+                                    </div>
+                                </div>
+                                <div class="flex items-center justify-between">
+                                    <span class="text-sm text-text-primary">了</span>
+                                    <div class="flex items-center space-x-2">
+                                        <div class="w-32 bg-gray-200 rounded-full h-2">
+                                            <div class="vocab-gradient h-2 rounded-full" style="width: 60%"></div>
+                                        </div>
+                                        <span class="text-xs text-text-secondary">1,956次</span>
+                                    </div>
+                                </div>
+                                <div class="flex items-center justify-between">
+                                    <span class="text-sm text-text-primary">在</span>
+                                    <div class="flex items-center space-x-2">
+                                        <div class="w-32 bg-gray-200 rounded-full h-2">
+                                            <div class="vocab-gradient h-2 rounded-full" style="width: 45%"></div>
+                                        </div>
+                                        <span class="text-xs text-text-secondary">1,467次</span>
+                                    </div>
+                                </div>
+                                <div class="flex items-center justify-between">
+                                    <span class="text-sm text-text-primary">有</span>
+                                    <div class="flex items-center space-x-2">
+                                        <div class="w-32 bg-gray-200 rounded-full h-2">
+                                            <div class="vocab-gradient h-2 rounded-full" style="width: 30%"></div>
+                                        </div>
+                                        <span class="text-xs text-text-secondary">987次</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="mt-6 p-4 bg-primary bg-opacity-5 rounded-lg">
+                        <div class="flex items-center space-x-2 mb-2">
+                            <i class="fas fa-book text-primary text-sm"></i>
+                            <span class="text-sm font-medium text-text-primary">词汇分析建议</span>
+                        </div>
+                        <p class="text-sm text-text-secondary">您的词汇丰富度良好，建议继续保持。可以尝试在对话中使用更多符合角色性格的特色词汇，进一步提升文本的生动性。</p>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- 数据详情模态框 -->
+    <div id="data-detail-modal" class="fixed inset-0 bg-black bg-opacity-50 z-50 hidden">
+        <div class="flex items-center justify-center min-h-screen p-4">
+            <div class="bg-white rounded-xl shadow-xl max-w-md w-full max-h-96 overflow-y-auto">
+                <div class="p-6">
+                    <div class="flex items-center justify-between mb-4">
+                        <h3 id="modal-title" class="text-lg font-semibold text-text-primary">数据详情</h3>
+                        <button id="close-modal-btn" class="text-text-secondary hover:text-text-primary">
+                            <i class="fas fa-times"></i>
+                        </button>
+                    </div>
+                    <div id="modal-content" class="space-y-4">
+                        <!-- 动态内容将在这里显示 -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // 导航项点击效果
+            const navItems = document.querySelectorAll('.nav-item');
+            navItems.forEach(item => {
+                item.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    navItems.forEach(nav => nav.classList.remove('active'));
+                    this.classList.add('active');
+                });
+            });
+
+            // 导航页面跳转
+            document.querySelector('#nav-dashboard').addEventListener('click', function(e) {
+                e.preventDefault();
+                window.location.href = 'P-DASHBOARD.html';
+            });
+
+            document.querySelector('#nav-inspiration').addEventListener('click', function(e) {
+                e.preventDefault();
+                window.location.href = 'P-INSPIRATION_COLLECTION.html';
+            });
+
+            document.querySelector('#nav-templates').addEventListener('click', function(e) {
+                e.preventDefault();
+                window.location.href = 'P-TEMPLATE_MANAGEMENT.html';
+            });
+
+            document.querySelector('#nav-settings').addEventListener('click', function(e) {
+                e.preventDefault();
+                window.location.href = 'P-USER_SETTINGS.html';
+            });
+
+            // 图表交互
+            const chartBars = document.querySelectorAll('.chart-bar');
+            chartBars.forEach(bar => {
+                bar.addEventListener('click', function() {
+                    const month = this.closest('[data-month]')?.getAttribute('data-month');
+                    if (month) {
+                        showDataDetail('月度数据详情', `
+                            <div class="space-y-3">
+                                <div class="flex justify-between">
+                                    <span class="text-sm text-text-secondary">月份</span>
+                                    <span class="text-sm font-medium">${month}月</span>
+                                </div>
+                                <div class="flex justify-between">
+                                    <span class="text-sm text-text-secondary">写作字数</span>
+                                    <span class="text-sm font-medium">${Math.floor(Math.random() * 10000) + 30000} 字</span>
+                                </div>
+                                <div class="flex justify-between">
+                                    <span class="text-sm text-text-secondary">写作天数</span>
+                                    <span class="text-sm font-medium">${Math.floor(Math.random() * 10) + 20} 天</span>
+                                </div>
+                                <div class="flex justify-between">
+                                    <span class="text-sm text-text-secondary">日均字数</span>
+                                    <span class="text-sm font-medium">${Math.floor(Math.random() * 1000) + 1500} 字/天</span>
+                                </div>
+                            </div>
+                        `);
+                    }
+                });
+            });
+
+            // 统计卡片点击
+            const statCards = document.querySelectorAll('#word-stats-cards .shadow-card');
+            statCards.forEach(card => {
+                card.addEventListener('click', function() {
+                    const title = this.querySelector('div:last-child').textContent.includes('总字数') ? '总字数统计' :
+                                 this.querySelector('div:last-child').textContent.includes('日均') ? '日均字数统计' :
+                                 this.querySelector('div:last-child').textContent.includes('本月') ? '本月字数统计' : '连续创作统计';
+                    
+                    showDataDetail(title, `
+                        <div class="space-y-3">
+                            <div class="flex justify-between">
+                                <span class="text-sm text-text-secondary">当前值</span>
+                                <span class="text-sm font-medium">${this.querySelector('.text-2xl').textContent}</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span class="text-sm text-text-secondary">变化趋势</span>
+                                <span class="text-sm font-medium text-success">+${Math.floor(Math.random() * 20) + 5}%</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span class="text-sm text-text-secondary">目标完成度</span>
+                                <span class="text-sm font-medium">${Math.floor(Math.random() * 30) + 70}%</span>
+                            </div>
+                        </div>
+                    `);
+                });
+            });
+
+            // 角色活跃度点击
+            const characterBars = document.querySelectorAll('#character-activity .w-24');
+            characterBars.forEach(bar => {
+                bar.addEventListener('click', function() {
+                    const characterName = this.closest('.flex').querySelector('.text-sm.font-medium').textContent;
+                    showDataDetail('角色详情', `
+                        <div class="space-y-3">
+                            <div class="flex justify-between">
+                                <span class="text-sm text-text-secondary">角色名称</span>
+                                <span class="text-sm font-medium">${characterName}</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span class="text-sm text-text-secondary">出场章节</span>
+                                <span class="text-sm font-medium">${Math.floor(Math.random() * 10) + 15} 章</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span class="text-sm text-text-secondary">对话次数</span>
+                                <span class="text-sm font-medium">${Math.floor(Math.random() * 200) + 300} 次</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span class="text-sm text-text-secondary">角色重要性</span>
+                                <span class="text-sm font-medium">${Math.floor(Math.random() * 40) + 60}%</span>
+                            </div>
+                        </div>
+                    `);
+                });
+            });
+
+            // 模态框控制
+            const modal = document.querySelector('#data-detail-modal');
+            const modalTitle = document.querySelector('#modal-title');
+            const modalContent = document.querySelector('#modal-content');
+            const closeModalBtn = document.querySelector('#close-modal-btn');
+
+            function showDataDetail(title, content) {
+                modalTitle.textContent = title;
+                modalContent.innerHTML = content;
+                modal.classList.remove('hidden');
+            }
+
+            function closeModal() {
+                modal.classList.add('hidden');
+            }
+
+            closeModalBtn.addEventListener('click', closeModal);
+            modal.addEventListener('click', function(e) {
+                if (e.target === modal) {
+                    closeModal();
+                }
+            });
+
+            // 下拉选择器变化
+            document.querySelector('#trend-period-selector').addEventListener('change', function() {
+                const period = this.value;
+                console.log('切换时间周期:', period);
+                // 这里可以添加重新加载数据的逻辑
+            });
+
+            document.querySelector('#chapter-project-selector').addEventListener('change', function() {
+                const project = this.value;
+                console.log('切换项目:', project);
+                // 这里可以添加重新加载数据的逻辑
+            });
+
+            // 通知提示
+            function showNotification(message) {
+                const notification = document.createElement('div');
+                notification.className = 'fixed top-20 right-6 bg-success text-white px-4 py-2 rounded-lg shadow-lg z-50';
+                notification.textContent = message;
+                document.body.appendChild(notification);
+                
+                setTimeout(() => {
+                    notification.remove();
+                }, 3000);
+            }
+
+            // 通知按钮点击
+            document.querySelector('#notification-btn').addEventListener('click', function() {
+                showNotification('暂无新通知');
+            });
+        });
+    </script>
+</body>
+</html>

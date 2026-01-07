@@ -1,0 +1,880 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>墨境 - 创意生成</title>
+    <script src="https://unpkg.byted-static.com/coze/space_ppt_lib/1.0.3-alpha.12/lib/tailwindcss.js"></script>
+    <script src="https://unpkg.byted-static.com/fortawesome/fontawesome-free/6.7.2/js/all.min.js" data-auto-replace-svg="nest"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#6366f1',
+                        secondary: '#8b5cf6',
+                        tertiary: '#06b6d4',
+                        success: '#10b981',
+                        danger: '#ef4444',
+                        warning: '#f59e0b',
+                        info: '#3b82f6',
+                        'text-primary': '#1f2937',
+                        'text-secondary': '#6b7280',
+                        'bg-primary': '#f8fafc',
+                        'bg-secondary': '#f1f5f9',
+                        'border-light': '#e2e8f0',
+                        'card-shadow': '0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06)'
+                    },
+                    boxShadow: {
+                        'card': '0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06)',
+                        'card-hover': '0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05)'
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        .sidebar-transition {
+            transition: all 0.3s ease-in-out;
+        }
+        
+        .card-hover:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+        }
+        
+        .nav-item:hover {
+            background-color: rgba(99, 102, 241, 0.1);
+            color: #6366f1;
+        }
+        
+        .nav-item.active {
+            background-color: #6366f1;
+            color: white;
+        }
+        
+        .ai-suggestion-item {
+            transition: all 0.2s ease-in-out;
+        }
+        
+        .ai-suggestion-item:hover {
+            background-color: rgba(99, 102, 241, 0.05);
+            border-color: #6366f1;
+        }
+        
+        .ai-suggestion-item.selected {
+            background-color: rgba(99, 102, 241, 0.1);
+            border-color: #6366f1;
+        }
+        
+        .loading-spinner {
+            animation: spin 1s linear infinite;
+        }
+        
+        @keyframes spin {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+        
+        .fade-in {
+            animation: fadeIn 0.3s ease-in-out;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body class="bg-bg-primary min-h-screen">
+    <!-- 顶部导航栏 -->
+    <header id="top-navbar" class="fixed top-0 left-0 right-0 bg-white border-b border-border-light h-16 z-50">
+        <div class="flex items-center justify-between h-full px-6">
+            <!-- Logo和品牌 -->
+            <div id="brand-section" class="flex items-center space-x-4">
+                <div id="logo" class="flex items-center space-x-2">
+                    <div class="w-8 h-8 bg-gradient-to-br from-primary to-secondary rounded-lg flex items-center justify-center">
+                        <i class="fas fa-feather-alt text-white text-sm"></i>
+                    </div>
+                    <span class="text-xl font-bold text-text-primary">墨境</span>
+                </div>
+            </div>
+            
+            <!-- 中央搜索框 -->
+            <div id="search-section" class="flex-1 max-w-md mx-8">
+                <div class="relative">
+                    <input 
+                        type="text" 
+                        id="global-search" 
+                        placeholder="搜索项目、角色、情节..." 
+                        class="w-full pl-10 pr-4 py-2 border border-border-light rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent"
+                    >
+                    <i class="fas fa-search absolute left-3 top-1/2 transform -translate-y-1/2 text-text-secondary"></i>
+                </div>
+            </div>
+            
+            <!-- 右侧操作区 -->
+            <div id="header-actions" class="flex items-center space-x-4">
+                <!-- 消息通知 -->
+                <button id="notification-btn" class="relative p-2 text-text-secondary hover:text-primary transition-colors">
+                    <i class="fas fa-bell text-lg"></i>
+                    <span class="absolute -top-1 -right-1 w-3 h-3 bg-danger rounded-full"></span>
+                </button>
+                
+                <!-- 用户头像和下拉菜单 -->
+                <div id="user-menu" class="relative">
+                    <button id="user-menu-btn" class="flex items-center space-x-2 p-1 rounded-lg hover:bg-bg-secondary transition-colors">
+                        <img 
+                            src="https://s.coze.cn/image/-zSy6bYswq8/" 
+                            alt="用户头像" 
+                            class="w-8 h-8 rounded-full"
+                            data-category="人物"
+                        >
+                        <span class="text-sm text-text-primary">张小明</span>
+                        <i class="fas fa-chevron-down text-xs text-text-secondary"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- 主布局容器 -->
+    <div id="main-layout" class="flex pt-16">
+        <!-- 左侧菜单 -->
+        <aside id="sidebar" class="fixed left-0 top-16 bottom-0 w-64 bg-white border-r border-border-light sidebar-transition z-40">
+            <div class="p-4">
+                <!-- 项目切换区域 -->
+                <div id="project-switcher" class="mb-6">
+                    <div class="flex items-center justify-between mb-3">
+                        <h3 class="text-sm font-medium text-text-secondary uppercase tracking-wide">当前项目</h3>
+                        <button id="switch-project-btn" class="text-primary hover:text-secondary transition-colors">
+                            <i class="fas fa-exchange-alt text-sm"></i>
+                        </button>
+                    </div>
+                    <div id="current-project" class="bg-gradient-to-r from-primary to-secondary text-white p-3 rounded-lg">
+                        <h4 class="font-medium">《星际迷航：新纪元》</h4>
+                        <p class="text-xs opacity-90 mt-1">科幻小说</p>
+                        <div class="mt-2 flex items-center justify-between">
+                            <span class="text-xs">进度: 15%</span>
+                            <i class="fas fa-chevron-right text-xs"></i>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- 项目内导航 -->
+                <nav id="project-navigation" class="mb-6">
+                    <h3 class="text-sm font-medium text-text-secondary uppercase tracking-wide mb-3">创作流程</h3>
+                    <ul class="space-y-1">
+                        <li><a href="#" id="nav-idea" class="nav-item active flex items-center px-3 py-2 rounded-lg text-sm transition-colors">
+                            <i class="fas fa-lightbulb w-5 text-center mr-3"></i>
+                            创意生成
+                        </a></li>
+                        <li><a href="#" id="nav-character" class="nav-item flex items-center px-3 py-2 rounded-lg text-sm transition-colors">
+                            <i class="fas fa-users w-5 text-center mr-3"></i>
+                            角色管理
+                        </a></li>
+                        <li><a href="#" id="nav-plot" class="nav-item flex items-center px-3 py-2 rounded-lg text-sm transition-colors">
+                            <i class="fas fa-sitemap w-5 text-center mr-3"></i>
+                            故事线设计
+                        </a></li>
+                        <li><a href="#" id="nav-scene" class="nav-item flex items-center px-3 py-2 rounded-lg text-sm transition-colors">
+                            <i class="fas fa-map-marked-alt w-5 text-center mr-3"></i>
+                            场景规划
+                        </a></li>
+                        <li><a href="#" id="nav-writing" class="nav-item flex items-center px-3 py-2 rounded-lg text-sm transition-colors">
+                            <i class="fas fa-edit w-5 text-center mr-3"></i>
+                            写作编辑器
+                        </a></li>
+                        <li><a href="#" id="nav-review" class="nav-item flex items-center px-3 py-2 rounded-lg text-sm transition-colors">
+                            <i class="fas fa-spell-check w-5 text-center mr-3"></i>
+                            审核优化
+                        </a></li>
+                    </ul>
+                </nav>
+                
+                <!-- 项目设置 -->
+                <nav id="project-settings">
+                    <h3 class="text-sm font-medium text-text-secondary uppercase tracking-wide mb-3">项目设置</h3>
+                    <ul class="space-y-1">
+                        <li><a href="#" id="nav-goals" class="nav-item flex items-center px-3 py-2 rounded-lg text-sm transition-colors">
+                            <i class="fas fa-target w-5 text-center mr-3"></i>
+                            创作目标
+                        </a></li>
+                        <li><a href="#" id="nav-collaboration" class="nav-item flex items-center px-3 py-2 rounded-lg text-sm transition-colors">
+                            <i class="fas fa-users-cog w-5 text-center mr-3"></i>
+                            协作设置
+                        </a></li>
+                        <li><a href="#" id="nav-share" class="nav-item flex items-center px-3 py-2 rounded-lg text-sm transition-colors">
+                            <i class="fas fa-share-alt w-5 text-center mr-3"></i>
+                            作品分享
+                        </a></li>
+                        <li><a href="#" id="nav-copyright" class="nav-item flex items-center px-3 py-2 rounded-lg text-sm transition-colors">
+                            <i class="fas fa-copyright w-5 text-center mr-3"></i>
+                            版权保护
+                        </a></li>
+                    </ul>
+                </nav>
+            </div>
+        </aside>
+
+        <!-- 主内容区 -->
+        <main id="main-content" class="flex-1 ml-64 p-6">
+            <!-- 页面头部 -->
+            <div id="page-header" class="mb-8">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <h1 class="text-2xl font-bold text-text-primary mb-2">创意生成</h1>
+                        <nav id="breadcrumb" class="text-sm text-text-secondary">
+                            <span>《星际迷航：新纪元》</span>
+                            <i class="fas fa-chevron-right mx-2"></i>
+                            <span>创意生成</span>
+                        </nav>
+                    </div>
+                    <button id="complete-idea-btn" class="bg-success hover:bg-green-600 text-white px-4 py-2 rounded-lg transition-colors flex items-center space-x-2">
+                        <i class="fas fa-check"></i>
+                        <span>完成创意</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- 主题 Brainstorming 区 -->
+            <section id="theme-brainstorming" class="mb-8">
+                <div class="bg-white rounded-xl shadow-card p-6">
+                    <div class="flex items-center justify-between mb-6">
+                        <h2 class="text-lg font-semibold text-text-primary flex items-center">
+                            <i class="fas fa-lightbulb text-primary mr-3"></i>
+                            主题 Brainstorming
+                        </h2>
+                        <div id="theme-status" class="flex items-center space-x-2">
+                            <div class="w-2 h-2 bg-warning rounded-full"></div>
+                            <span class="text-sm text-text-secondary">进行中</span>
+                        </div>
+                    </div>
+                    
+                    <div class="mb-6">
+                        <label for="theme-keywords" class="block text-sm font-medium text-text-primary mb-3">
+                            输入关键词或想法，AI将为你生成相关主题
+                        </label>
+                        <div class="flex space-x-3">
+                            <input 
+                                type="text" 
+                                id="theme-keywords" 
+                                placeholder="例如：太空探索、时间旅行、人工智能..."
+                                class="flex-1 px-4 py-3 border border-border-light rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent"
+                                value="太空探索、未来科技、人类与AI的关系"
+                            >
+                            <button id="generate-themes-btn" class="bg-primary hover:bg-secondary text-white px-6 py-3 rounded-lg transition-colors flex items-center space-x-2">
+                                <i class="fas fa-magic"></i>
+                                <span>AI生成</span>
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div id="theme-suggestions" class="mb-6">
+                        <div class="flex items-center justify-between mb-4">
+                            <h3 class="text-md font-medium text-text-primary">AI生成的主题建议</h3>
+                            <span class="text-sm text-text-secondary">点击选择你喜欢的主题</span>
+                        </div>
+                        <div class="space-y-3">
+                            <div class="ai-suggestion-item selected border border-primary rounded-lg p-4 cursor-pointer">
+                                <div class="flex items-start justify-between">
+                                    <div class="flex-1">
+                                        <h4 class="font-medium text-text-primary mb-2">《星际迷航：新纪元》</h4>
+                                        <p class="text-sm text-text-secondary mb-3">
+                                            在遥远的未来，人类与AI携手探索未知星系，却发现了一个能够改变时间线的神秘文明遗迹。当科技发展到极致，我们是否还能保持人性的本质？
+                                        </p>
+                                        <div class="flex flex-wrap gap-2">
+                                            <span class="text-xs bg-primary bg-opacity-10 text-primary px-2 py-1 rounded-full">太空歌剧</span>
+                                            <span class="text-xs bg-secondary bg-opacity-10 text-secondary px-2 py-1 rounded-full">AI伦理</span>
+                                            <span class="text-xs bg-tertiary bg-opacity-10 text-tertiary px-2 py-1 rounded-full">时间悖论</span>
+                                        </div>
+                                    </div>
+                                    <div class="ml-4">
+                                        <i class="fas fa-check-circle text-primary text-xl"></i>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="ai-suggestion-item border border-border-light rounded-lg p-4 cursor-pointer">
+                                <div class="flex items-start justify-between">
+                                    <div class="flex-1">
+                                        <h4 class="font-medium text-text-primary mb-2">《量子跃迁：人类的下一步》</h4>
+                                        <p class="text-sm text-text-secondary mb-3">
+                                            当人类掌握了量子技术，能够在平行宇宙间穿梭，每个选择都会创造新的现实。主角必须在无数可能性中找到拯救地球的正确路径。
+                                        </p>
+                                        <div class="flex flex-wrap gap-2">
+                                            <span class="text-xs bg-primary bg-opacity-10 text-primary px-2 py-1 rounded-full">量子物理</span>
+                                            <span class="text-xs bg-secondary bg-opacity-10 text-secondary px-2 py-1 rounded-full">平行宇宙</span>
+                                            <span class="text-xs bg-tertiary bg-opacity-10 text-tertiary px-2 py-1 rounded-full">多重现实</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="ai-suggestion-item border border-border-light rounded-lg p-4 cursor-pointer">
+                                <div class="flex items-start justify-between">
+                                    <div class="flex-1">
+                                        <h4 class="font-medium text-text-primary mb-2">《银河联邦的黄昏》</h4>
+                                        <p class="text-sm text-text-secondary mb-3">
+                                            曾经辉煌的银河联邦面临解体，各个星球开始独立。一个年轻的外交官必须在政治阴谋和星际战争中寻找重建和平的方法。
+                                        </p>
+                                        <div class="flex flex-wrap gap-2">
+                                            <span class="text-xs bg-primary bg-opacity-10 text-primary px-2 py-1 rounded-full">政治科幻</span>
+                                            <span class="text-xs bg-secondary bg-opacity-10 text-secondary px-2 py-1 rounded-full">星际政治</span>
+                                            <span class="text-xs bg-tertiary bg-opacity-10 text-tertiary px-2 py-1 rounded-full">文明兴衰</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div id="selected-theme" class="bg-primary bg-opacity-5 border border-primary rounded-lg p-4">
+                        <div class="flex items-center space-x-3">
+                            <i class="fas fa-check-circle text-primary"></i>
+                            <div>
+                                <h4 class="font-medium text-text-primary">已选择主题</h4>
+                                <p class="text-sm text-text-secondary">《星际迷航：新纪元》</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 类型选择器区 -->
+            <section id="genre-selection" class="mb-8">
+                <div class="bg-white rounded-xl shadow-card p-6">
+                    <div class="flex items-center justify-between mb-6">
+                        <h2 class="text-lg font-semibold text-text-primary flex items-center">
+                            <i class="fas fa-tags text-secondary mr-3"></i>
+                            小说类型选择
+                        </h2>
+                        <div id="genre-status" class="flex items-center space-x-2">
+                            <div class="w-2 h-2 bg-success rounded-full"></div>
+                            <span class="text-sm text-text-secondary">已完成</span>
+                        </div>
+                    </div>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                        <div class="genre-option selected border-2 border-primary bg-primary bg-opacity-5 rounded-lg p-4 cursor-pointer transition-all">
+                            <div class="flex items-center space-x-3 mb-3">
+                                <i class="fas fa-rocket text-primary text-xl"></i>
+                                <h3 class="font-medium text-text-primary">科幻小说</h3>
+                            </div>
+                            <p class="text-sm text-text-secondary mb-3">
+                                以科学技术为基础，探索未来可能性的文学作品
+                            </p>
+                            <div class="flex flex-wrap gap-1">
+                                <span class="text-xs bg-primary bg-opacity-10 text-primary px-2 py-1 rounded-full">太空</span>
+                                <span class="text-xs bg-primary bg-opacity-10 text-primary px-2 py-1 rounded-full">AI</span>
+                                <span class="text-xs bg-primary bg-opacity-10 text-primary px-2 py-1 rounded-full">未来</span>
+                            </div>
+                        </div>
+                        
+                        <div class="genre-option border border-border-light rounded-lg p-4 cursor-pointer transition-all hover:border-secondary hover:bg-secondary hover:bg-opacity-5">
+                            <div class="flex items-center space-x-3 mb-3">
+                                <i class="fas fa-dragon text-secondary text-xl"></i>
+                                <h3 class="font-medium text-text-primary">奇幻小说</h3>
+                            </div>
+                            <p class="text-sm text-text-secondary mb-3">
+                                包含魔法、神话生物和超自然元素的虚构故事
+                            </p>
+                            <div class="flex flex-wrap gap-1">
+                                <span class="text-xs bg-secondary bg-opacity-10 text-secondary px-2 py-1 rounded-full">魔法</span>
+                                <span class="text-xs bg-secondary bg-opacity-10 text-secondary px-2 py-1 rounded-full">神话</span>
+                                <span class="text-xs bg-secondary bg-opacity-10 text-secondary px-2 py-1 rounded-full">冒险</span>
+                            </div>
+                        </div>
+                        
+                        <div class="genre-option border border-border-light rounded-lg p-4 cursor-pointer transition-all hover:border-tertiary hover:bg-tertiary hover:bg-opacity-5">
+                            <div class="flex items-center space-x-3 mb-3">
+                                <i class="fas fa-search text-tertiary text-xl"></i>
+                                <h3 class="font-medium text-text-primary">悬疑小说</h3>
+                            </div>
+                            <p class="text-sm text-text-secondary mb-3">
+                                以解谜和推理为核心的紧张刺激故事
+                            </p>
+                            <div class="flex flex-wrap gap-1">
+                                <span class="text-xs bg-tertiary bg-opacity-10 text-tertiary px-2 py-1 rounded-full">推理</span>
+                                <span class="text-xs bg-tertiary bg-opacity-10 text-tertiary px-2 py-1 rounded-full">神秘</span>
+                                <span class="text-xs bg-tertiary bg-opacity-10 text-tertiary px-2 py-1 rounded-full">惊悚</span>
+                            </div>
+                        </div>
+                        
+                        <div class="genre-option border border-border-light rounded-lg p-4 cursor-pointer transition-all hover:border-warning hover:bg-warning hover:bg-opacity-5">
+                            <div class="flex items-center space-x-3 mb-3">
+                                <i class="fas fa-heart text-warning text-xl"></i>
+                                <h3 class="font-medium text-text-primary">言情小说</h3>
+                            </div>
+                            <p class="text-sm text-text-secondary mb-3">
+                                以爱情关系为主要情节的情感故事
+                            </p>
+                            <div class="flex flex-wrap gap-1">
+                                <span class="text-xs bg-warning bg-opacity-10 text-warning px-2 py-1 rounded-full">爱情</span>
+                                <span class="text-xs bg-warning bg-opacity-10 text-warning px-2 py-1 rounded-full">情感</span>
+                                <span class="text-xs bg-warning bg-opacity-10 text-warning px-2 py-1 rounded-full">关系</span>
+                            </div>
+                        </div>
+                        
+                        <div class="genre-option border border-border-light rounded-lg p-4 cursor-pointer transition-all hover:border-info hover:bg-info hover:bg-opacity-5">
+                            <div class="flex items-center space-x-3 mb-3">
+                                <i class="fas fa-crown text-info text-xl"></i>
+                                <h3 class="font-medium text-text-primary">历史小说</h3>
+                            </div>
+                            <p class="text-sm text-text-secondary mb-3">
+                                以特定历史时期为背景的虚构故事
+                            </p>
+                            <div class="flex flex-wrap gap-1">
+                                <span class="text-xs bg-info bg-opacity-10 text-info px-2 py-1 rounded-full">历史</span>
+                                <span class="text-xs bg-info bg-opacity-10 text-info px-2 py-1 rounded-full">战争</span>
+                                <span class="text-xs bg-info bg-opacity-10 text-info px-2 py-1 rounded-full">文化</span>
+                            </div>
+                        </div>
+                        
+                        <div class="genre-option border border-border-light rounded-lg p-4 cursor-pointer transition-all hover:border-danger hover:bg-danger hover:bg-opacity-5">
+                            <div class="flex items-center space-x-3 mb-3">
+                                <i class="fas fa-bolt text-danger text-xl"></i>
+                                <h3 class="font-medium text-text-primary">动作冒险</h3>
+                            </div>
+                            <p class="text-sm text-text-secondary mb-3">
+                                充满刺激动作场面和冒险元素的故事
+                            </p>
+                            <div class="flex flex-wrap gap-1">
+                                <span class="text-xs bg-danger bg-opacity-10 text-danger px-2 py-1 rounded-full">动作</span>
+                                <span class="text-xs bg-danger bg-opacity-10 text-danger px-2 py-1 rounded-full">冒险</span>
+                                <span class="text-xs bg-danger bg-opacity-10 text-danger px-2 py-1 rounded-full">刺激</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 一句话梗概生成器区 -->
+            <section id="logline-generator" class="mb-8">
+                <div class="bg-white rounded-xl shadow-card p-6">
+                    <div class="flex items-center justify-between mb-6">
+                        <h2 class="text-lg font-semibold text-text-primary flex items-center">
+                            <i class="fas fa-quote-left text-tertiary mr-3"></i>
+                            一句话梗概生成器
+                        </h2>
+                        <div id="logline-status" class="flex items-center space-x-2">
+                            <div class="w-2 h-2 bg-warning rounded-full"></div>
+                            <span class="text-sm text-text-secondary">进行中</span>
+                        </div>
+                    </div>
+                    
+                    <div class="mb-6">
+                        <label for="logline-style" class="block text-sm font-medium text-text-primary mb-3">
+                            选择梗概风格
+                        </label>
+                        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3 mb-4">
+                            <button class="logline-style-btn selected bg-primary text-white px-4 py-2 rounded-lg text-sm transition-colors">
+                                经典好莱坞
+                            </button>
+                            <button class="logline-style-btn bg-white border border-border-light px-4 py-2 rounded-lg text-sm transition-colors hover:border-primary hover:text-primary">
+                                文学性
+                            </button>
+                            <button class="logline-style-btn bg-white border border-border-light px-4 py-2 rounded-lg text-sm transition-colors hover:border-primary hover:text-primary">
+                                悬念式
+                            </button>
+                            <button class="logline-style-btn bg-white border border-border-light px-4 py-2 rounded-lg text-sm transition-colors hover:border-primary hover:text-primary">
+                                史诗式
+                            </button>
+                        </div>
+                        
+                        <div class="flex space-x-3">
+                            <button id="generate-loglines-btn" class="bg-primary hover:bg-secondary text-white px-6 py-3 rounded-lg transition-colors flex items-center space-x-2">
+                                <i class="fas fa-magic"></i>
+                                <span>生成梗概</span>
+                            </button>
+                            <button id="regenerate-loglines-btn" class="bg-white border border-border-light hover:border-primary text-text-primary hover:text-primary px-6 py-3 rounded-lg transition-colors flex items-center space-x-2">
+                                <i class="fas fa-redo"></i>
+                                <span>重新生成</span>
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div id="logline-suggestions" class="mb-6">
+                        <div class="flex items-center justify-between mb-4">
+                            <h3 class="text-md font-medium text-text-primary">AI生成的一句话梗概</h3>
+                            <span class="text-sm text-text-secondary">点击选择最符合你想法的梗概</span>
+                        </div>
+                        <div class="space-y-3">
+                            <div class="logline-option selected border border-primary rounded-lg p-4 cursor-pointer">
+                                <div class="flex items-start justify-between">
+                                    <div class="flex-1">
+                                        <p class="text-text-primary mb-2">
+                                            当人类与AI携手探索未知星系时，他们发现了一个能够改变时间线的神秘文明遗迹，必须在科技进步与人性本质之间做出艰难抉择。
+                                        </p>
+                                        <div class="flex items-center space-x-4 text-sm text-text-secondary">
+                                            <span><i class="fas fa-tag mr-1"></i>经典好莱坞</span>
+                                            <span><i class="fas fa-clock mr-1"></i>2分钟前</span>
+                                        </div>
+                                    </div>
+                                    <div class="ml-4">
+                                        <i class="fas fa-check-circle text-primary text-xl"></i>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="logline-option border border-border-light rounded-lg p-4 cursor-pointer hover:border-primary hover:bg-primary hover:bg-opacity-5">
+                                <div class="flex items-start justify-between">
+                                    <div class="flex-1">
+                                        <p class="text-text-primary mb-2">
+                                            在星际迷航的新纪元中，人类外交官亚历克斯·陈与AI伙伴莉娜必须解开古老文明的时间悖论，同时面对银河联邦的政治阴谋。
+                                        </p>
+                                        <div class="flex items-center space-x-4 text-sm text-text-secondary">
+                                            <span><i class="fas fa-tag mr-1"></i>经典好莱坞</span>
+                                            <span><i class="fas fa-clock mr-1"></i>2分钟前</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="logline-option border border-border-light rounded-lg p-4 cursor-pointer hover:border-primary hover:bg-primary hover:bg-opacity-5">
+                                <div class="flex items-start justify-between">
+                                    <div class="flex-1">
+                                        <p class="text-text-primary mb-2">
+                                            当量子技术让人类能够穿越平行宇宙，一个年轻的科学家发现每个选择都会创造新的现实，而她的决定可能拯救或毁灭无数世界。
+                                        </p>
+                                        <div class="flex items-center space-x-4 text-sm text-text-secondary">
+                                            <span><i class="fas fa-tag mr-1"></i>经典好莱坞</span>
+                                            <span><i class="fas fa-clock mr-1"></i>2分钟前</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div id="selected-logline" class="bg-primary bg-opacity-5 border border-primary rounded-lg p-4">
+                        <div class="flex items-center space-x-3">
+                            <i class="fas fa-check-circle text-primary"></i>
+                            <div>
+                                <h4 class="font-medium text-text-primary">已选择梗概</h4>
+                                <p class="text-sm text-text-secondary">当人类与AI携手探索未知星系时，他们发现了一个能够改变时间线的神秘文明遗迹，必须在科技进步与人性本质之间做出艰难抉择。</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 核心主题确定区 -->
+            <section id="core-theme" class="mb-8">
+                <div class="bg-white rounded-xl shadow-card p-6">
+                    <div class="flex items-center justify-between mb-6">
+                        <h2 class="text-lg font-semibold text-text-primary flex items-center">
+                            <i class="fas fa-compass text-warning mr-3"></i>
+                            核心主题确定
+                        </h2>
+                        <div id="theme-core-status" class="flex items-center space-x-2">
+                            <div class="w-2 h-2 bg-warning rounded-full"></div>
+                            <span class="text-sm text-text-secondary">进行中</span>
+                        </div>
+                    </div>
+                    
+                    <div class="space-y-6">
+                        <div>
+                            <label for="core-theme-input" class="block text-sm font-medium text-text-primary mb-3">
+                                故事的核心主题是什么？
+                            </label>
+                            <textarea 
+                                id="core-theme-input" 
+                                rows="3"
+                                placeholder="例如：科技与人性的平衡、探索未知的勇气、权力与道德的冲突..."
+                                class="w-full px-4 py-3 border border-border-light rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent resize-none"
+                            >科技发展与人性本质的平衡，探索未知的勇气与智慧，以及在浩瀚宇宙中寻找人类存在的意义。</textarea>
+                        </div>
+                        
+                        <div>
+                            <label for="emotional-tone-input" class="block text-sm font-medium text-text-primary mb-3">
+                                故事的情感基调是什么？
+                            </label>
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                                <div class="flex items-center space-x-3">
+                                    <input type="range" id="hope-slider" min="0" max="100" value="80" class="flex-1">
+                                    <span class="text-sm text-text-secondary">希望</span>
+                                </div>
+                                <div class="flex items-center space-x-3">
+                                    <input type="range" id="excitement-slider" min="0" max="100" value="75" class="flex-1">
+                                    <span class="text-sm text-text-secondary">激动</span>
+                                </div>
+                                <div class="flex items-center space-x-3">
+                                    <input type="range" id="mystery-slider" min="0" max="100" value="60" class="flex-1">
+                                    <span class="text-sm text-text-secondary">神秘</span>
+                                </div>
+                                <div class="flex items-center space-x-3">
+                                    <input type="range" id="tension-slider" min="0" max="100" value="50" class="flex-1">
+                                    <span class="text-sm text-text-secondary">紧张</span>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div>
+                            <label for="core-conflict-input" class="block text-sm font-medium text-text-primary mb-3">
+                                故事的核心冲突是什么？
+                            </label>
+                            <textarea 
+                                id="core-conflict-input" 
+                                rows="3"
+                                placeholder="例如：主角内心的挣扎、与外部环境的对抗、价值观的冲突..."
+                                class="w-full px-4 py-3 border border-border-light rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent resize-none"
+                            >人类对科技的依赖与对人性本质的坚守之间的冲突，以及在面对未知文明时如何保持开放与警惕的平衡。</textarea>
+                        </div>
+                        
+                        <div class="flex justify-end space-x-3 pt-4 border-t border-border-light">
+                            <button id="ai-enhance-theme-btn" class="bg-white border border-border-light hover:border-primary text-text-primary hover:text-primary px-6 py-2 rounded-lg transition-colors flex items-center space-x-2">
+                                <i class="fas fa-magic"></i>
+                                <span>AI优化</span>
+                            </button>
+                            <button id="save-theme-btn" class="bg-primary hover:bg-secondary text-white px-6 py-2 rounded-lg transition-colors flex items-center space-x-2">
+                                <i class="fas fa-save"></i>
+                                <span>保存</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- AI处理中模态框 -->
+    <div id="ai-processing-modal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 hidden">
+        <div class="bg-white rounded-xl p-8 max-w-md w-full mx-4">
+            <div class="text-center">
+                <div class="w-16 h-16 bg-primary bg-opacity-10 rounded-full flex items-center justify-center mx-auto mb-4">
+                    <i class="fas fa-magic text-primary text-2xl loading-spinner"></i>
+                </div>
+                <h3 class="text-lg font-semibold text-text-primary mb-2">AI正在为你创作</h3>
+                <p class="text-sm text-text-secondary mb-6">请稍等片刻，AI正在生成精彩的创意内容...</p>
+                <div class="animate-pulse">
+                    <div class="w-full bg-gray-200 rounded-full h-2">
+                        <div class="bg-primary h-2 rounded-full w-1/3"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // 导航项点击事件
+            document.querySelector('#nav-character').addEventListener('click', function(e) {
+                e.preventDefault();
+                window.location.href = 'P-CHARACTER_MANAGEMENT.html';
+            });
+
+            document.querySelector('#nav-plot').addEventListener('click', function(e) {
+                e.preventDefault();
+                window.location.href = 'P-PLOT_DESIGN.html';
+            });
+
+            document.querySelector('#nav-scene').addEventListener('click', function(e) {
+                e.preventDefault();
+                window.location.href = 'P-SCENE_PLANNING.html';
+            });
+
+            document.querySelector('#nav-writing').addEventListener('click', function(e) {
+                e.preventDefault();
+                window.location.href = 'P-WRITING_EDITOR.html';
+            });
+
+            document.querySelector('#nav-review').addEventListener('click', function(e) {
+                e.preventDefault();
+                window.location.href = 'P-REVIEW_OPTIMIZATION.html';
+            });
+
+            document.querySelector('#nav-goals').addEventListener('click', function(e) {
+                e.preventDefault();
+                window.location.href = 'P-GOAL_TRACKING.html';
+            });
+
+            document.querySelector('#nav-collaboration').addEventListener('click', function(e) {
+                e.preventDefault();
+                window.location.href = 'P-COLLABORATION_SETTINGS.html';
+            });
+
+            document.querySelector('#nav-share').addEventListener('click', function(e) {
+                e.preventDefault();
+                window.location.href = 'P-SHARE_WORK.html';
+            });
+
+            document.querySelector('#nav-copyright').addEventListener('click', function(e) {
+                e.preventDefault();
+                window.location.href = 'P-COPYRIGHT_PROTECTION.html';
+            });
+
+            // 完成创意按钮
+            document.querySelector('#complete-idea-btn').addEventListener('click', function() {
+                window.location.href = 'P-CHARACTER_MANAGEMENT.html';
+            });
+
+            // 主题生成功能
+            document.querySelector('#generate-themes-btn').addEventListener('click', function() {
+                showAIProcessingModal();
+                
+                setTimeout(() => {
+                    hideAIProcessingModal();
+                    showNotification('主题生成完成！');
+                }, 2000);
+            });
+
+            // 主题选择功能
+            const themeOptions = document.querySelectorAll('.ai-suggestion-item');
+            themeOptions.forEach(option => {
+                option.addEventListener('click', function() {
+                    themeOptions.forEach(opt => {
+                        opt.classList.remove('selected');
+                        opt.querySelector('.fa-check-circle')?.remove();
+                    });
+                    
+                    this.classList.add('selected');
+                    const checkIcon = document.createElement('div');
+                    checkIcon.className = 'ml-4';
+                    checkIcon.innerHTML = '<i class="fas fa-check-circle text-primary text-xl"></i>';
+                    this.querySelector('.flex-1').parentNode.appendChild(checkIcon);
+                    
+                    updateSelectedTheme(this.querySelector('h4').textContent);
+                });
+            });
+
+            // 小说类型选择功能
+            const genreOptions = document.querySelectorAll('.genre-option');
+            genreOptions.forEach(option => {
+                option.addEventListener('click', function() {
+                    genreOptions.forEach(opt => {
+                        opt.classList.remove('selected', 'border-primary', 'bg-primary', 'bg-opacity-5');
+                        opt.classList.add('border-border-light');
+                    });
+                    
+                    this.classList.add('selected', 'border-primary', 'bg-primary', 'bg-opacity-5');
+                    this.classList.remove('border-border-light');
+                    
+                    updateGenreStatus();
+                });
+            });
+
+            // 梗概风格选择
+            const styleButtons = document.querySelectorAll('.logline-style-btn');
+            styleButtons.forEach(button => {
+                button.addEventListener('click', function() {
+                    styleButtons.forEach(btn => {
+                        btn.classList.remove('selected', 'bg-primary', 'text-white');
+                        btn.classList.add('bg-white', 'border', 'border-border-light');
+                    });
+                    
+                    this.classList.add('selected', 'bg-primary', 'text-white');
+                    this.classList.remove('bg-white', 'border', 'border-border-light');
+                });
+            });
+
+            // 梗概生成功能
+            document.querySelector('#generate-loglines-btn').addEventListener('click', function() {
+                showAIProcessingModal();
+                
+                setTimeout(() => {
+                    hideAIProcessingModal();
+                    showNotification('梗概生成完成！');
+                }, 2000);
+            });
+
+            document.querySelector('#regenerate-loglines-btn').addEventListener('click', function() {
+                showAIProcessingModal();
+                
+                setTimeout(() => {
+                    hideAIProcessingModal();
+                    showNotification('梗概重新生成完成！');
+                }, 2000);
+            });
+
+            // 梗概选择功能
+            const loglineOptions = document.querySelectorAll('.logline-option');
+            loglineOptions.forEach(option => {
+                option.addEventListener('click', function() {
+                    loglineOptions.forEach(opt => {
+                        opt.classList.remove('selected', 'border-primary');
+                        opt.querySelector('.fa-check-circle')?.remove();
+                    });
+                    
+                    this.classList.add('selected', 'border-primary');
+                    const checkIcon = document.createElement('div');
+                    checkIcon.className = 'ml-4';
+                    checkIcon.innerHTML = '<i class="fas fa-check-circle text-primary text-xl"></i>';
+                    this.querySelector('.flex-1').parentNode.appendChild(checkIcon);
+                    
+                    updateSelectedLogline(this.querySelector('p').textContent);
+                });
+            });
+
+            // 核心主题优化功能
+            document.querySelector('#ai-enhance-theme-btn').addEventListener('click', function() {
+                showAIProcessingModal();
+                
+                setTimeout(() => {
+                    hideAIProcessingModal();
+                    showNotification('核心主题优化完成！');
+                }, 2000);
+            });
+
+            // 保存核心主题
+            document.querySelector('#save-theme-btn').addEventListener('click', function() {
+                showNotification('核心主题已保存！');
+                updateCoreThemeStatus();
+            });
+
+            // 工具函数
+            function showAIProcessingModal() {
+                document.querySelector('#ai-processing-modal').classList.remove('hidden');
+            }
+
+            function hideAIProcessingModal() {
+                document.querySelector('#ai-processing-modal').classList.add('hidden');
+            }
+
+            function showNotification(message) {
+                const notification = document.createElement('div');
+                notification.className = 'fixed top-20 right-6 bg-success text-white px-4 py-2 rounded-lg shadow-lg z-50 fade-in';
+                notification.textContent = message;
+                document.body.appendChild(notification);
+                
+                setTimeout(() => {
+                    notification.remove();
+                }, 3000);
+            }
+
+            function updateSelectedTheme(themeName) {
+                document.querySelector('#selected-theme p').textContent = themeName;
+                document.querySelector('#theme-status .w-2').className = 'w-2 h-2 bg-success rounded-full';
+                document.querySelector('#theme-status span').textContent = '已完成';
+            }
+
+            function updateGenreStatus() {
+                document.querySelector('#genre-status .w-2').className = 'w-2 h-2 bg-success rounded-full';
+                document.querySelector('#genre-status span').textContent = '已完成';
+            }
+
+            function updateSelectedLogline(loglineText) {
+                document.querySelector('#selected-logline p').textContent = loglineText;
+                document.querySelector('#logline-status .w-2').className = 'w-2 h-2 bg-success rounded-full';
+                document.querySelector('#logline-status span').textContent = '已完成';
+            }
+
+            function updateCoreThemeStatus() {
+                document.querySelector('#theme-core-status .w-2').className = 'w-2 h-2 bg-success rounded-full';
+                document.querySelector('#theme-core-status span').textContent = '已完成';
+            }
+
+            // 滑块值变化时的视觉反馈
+            const sliders = document.querySelectorAll('input[type="range"]');
+            sliders.forEach(slider => {
+                slider.addEventListener('input', function() {
+                    this.style.background = `linear-gradient(to right, #6366f1 0%, #6366f1 ${this.value}%, #e2e8f0 ${this.value}%, #e2e8f0 100%)`;
+                });
+                
+                // 初始化滑块样式
+                slider.style.background = `linear-gradient(to right, #6366f1 0%, #6366f1 ${slider.value}%, #e2e8f0 ${slider.value}%, #e2e8f0 100%)`;
+            });
+        });
+    </script>
+</body>
+</html>

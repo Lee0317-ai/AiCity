@@ -1,0 +1,905 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>墨境 - 协作设置</title>
+    <script src="https://unpkg.byted-static.com/coze/space_ppt_lib/1.0.3-alpha.12/lib/tailwindcss.js"></script>
+    <script src="https://unpkg.byted-static.com/fortawesome/fontawesome-free/6.7.2/js/all.min.js" data-auto-replace-svg="nest"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#6366f1',
+                        secondary: '#8b5cf6',
+                        tertiary: '#06b6d4',
+                        success: '#10b981',
+                        danger: '#ef4444',
+                        warning: '#f59e0b',
+                        info: '#3b82f6',
+                        'text-primary': '#1f2937',
+                        'text-secondary': '#6b7280',
+                        'bg-primary': '#f8fafc',
+                        'bg-secondary': '#f1f5f9',
+                        'border-light': '#e2e8f0',
+                        'card-shadow': '0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06)'
+                    },
+                    boxShadow: {
+                        'card': '0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06)',
+                        'card-hover': '0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05)'
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        .sidebar-transition {
+            transition: all 0.3s ease-in-out;
+        }
+        
+        .nav-item:hover {
+            background-color: rgba(99, 102, 241, 0.1);
+            color: #6366f1;
+        }
+        
+        .nav-item.active {
+            background-color: #6366f1;
+            color: white;
+        }
+        
+        .modal-overlay {
+            background-color: rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(4px);
+        }
+        
+        .modal-enter {
+            animation: modalEnter 0.3s ease-out;
+        }
+        
+        @keyframes modalEnter {
+            from {
+                opacity: 0;
+                transform: scale(0.95) translateY(-10px);
+            }
+            to {
+                opacity: 1;
+                transform: scale(1) translateY(0);
+            }
+        }
+        
+        .table-row:hover {
+            background-color: rgba(99, 102, 241, 0.05);
+        }
+        
+        .permission-card {
+            background: linear-gradient(135deg, #ffffff 0%, #f8fafc 100%);
+            border: 1px solid #e2e8f0;
+        }
+        
+        .permission-card:hover {
+            border-color: #6366f1;
+            box-shadow: 0 4px 6px -1px rgba(99, 102, 241, 0.1);
+        }
+    </style>
+</head>
+<body class="bg-bg-primary min-h-screen">
+    <!-- 顶部导航栏 -->
+    <header id="top-navbar" class="fixed top-0 left-0 right-0 bg-white border-b border-border-light h-16 z-50">
+        <div class="flex items-center justify-between h-full px-6">
+            <!-- Logo和品牌 -->
+            <div id="brand-section" class="flex items-center space-x-4">
+                <div id="logo" class="flex items-center space-x-2">
+                    <div class="w-8 h-8 bg-gradient-to-br from-primary to-secondary rounded-lg flex items-center justify-center">
+                        <i class="fas fa-feather-alt text-white text-sm"></i>
+                    </div>
+                    <span class="text-xl font-bold text-text-primary">墨境</span>
+                </div>
+            </div>
+            
+            <!-- 中央搜索框 -->
+            <div id="search-section" class="flex-1 max-w-md mx-8">
+                <div class="relative">
+                    <input 
+                        type="text" 
+                        id="global-search" 
+                        placeholder="搜索项目、角色、情节..." 
+                        class="w-full pl-10 pr-4 py-2 border border-border-light rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent"
+                    >
+                    <i class="fas fa-search absolute left-3 top-1/2 transform -translate-y-1/2 text-text-secondary"></i>
+                </div>
+            </div>
+            
+            <!-- 右侧操作区 -->
+            <div id="header-actions" class="flex items-center space-x-4">
+                <!-- 消息通知 -->
+                <button id="notification-btn" class="relative p-2 text-text-secondary hover:text-primary transition-colors">
+                    <i class="fas fa-bell text-lg"></i>
+                    <span class="absolute -top-1 -right-1 w-3 h-3 bg-danger rounded-full"></span>
+                </button>
+                
+                <!-- 用户头像和下拉菜单 -->
+                <div id="user-menu" class="relative">
+                    <button id="user-menu-btn" class="flex items-center space-x-2 p-1 rounded-lg hover:bg-bg-secondary transition-colors">
+                        <img 
+                            src="https://s.coze.cn/image/iYaZmtGhwWY/" 
+                            alt="用户头像" 
+                            class="w-8 h-8 rounded-full"
+                            data-category="人物"
+                        >
+                        <span class="text-sm text-text-primary">张小明</span>
+                        <i class="fas fa-chevron-down text-xs text-text-secondary"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- 主布局容器 -->
+    <div id="main-layout" class="flex pt-16">
+        <!-- 左侧菜单 -->
+        <aside id="sidebar" class="fixed left-0 top-16 bottom-0 w-64 bg-white border-r border-border-light sidebar-transition z-40">
+            <div class="p-4">
+                <!-- 项目切换区域 -->
+                <div id="project-switcher" class="mb-6">
+                    <div class="flex items-center justify-between mb-3">
+                        <h3 class="text-sm font-medium text-text-secondary uppercase tracking-wide">当前项目</h3>
+                        <button id="switch-project-btn" class="text-primary hover:text-secondary transition-colors">
+                            <i class="fas fa-exchange-alt text-sm"></i>
+                        </button>
+                    </div>
+                    <div id="current-project" class="bg-gradient-to-r from-primary to-secondary text-white p-3 rounded-lg">
+                        <h4 class="font-medium">《星际迷航：新纪元》</h4>
+                        <p class="text-xs opacity-90 mt-1">科幻小说</p>
+                        <div class="mt-2 flex items-center justify-between">
+                            <span class="text-xs">进度: 65%</span>
+                            <i class="fas fa-chevron-right text-xs"></i>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- 项目内导航 -->
+                <nav id="project-navigation" class="mb-6">
+                    <h3 class="text-sm font-medium text-text-secondary uppercase tracking-wide mb-3">创作流程</h3>
+                    <ul class="space-y-1">
+                        <li><a href="#" id="nav-idea" class="nav-item flex items-center px-3 py-2 rounded-lg text-sm transition-colors">
+                            <i class="fas fa-lightbulb w-5 text-center mr-3"></i>
+                            创意生成
+                        </a></li>
+                        <li><a href="#" id="nav-character" class="nav-item flex items-center px-3 py-2 rounded-lg text-sm transition-colors">
+                            <i class="fas fa-users w-5 text-center mr-3"></i>
+                            角色管理
+                        </a></li>
+                        <li><a href="#" id="nav-plot" class="nav-item flex items-center px-3 py-2 rounded-lg text-sm transition-colors">
+                            <i class="fas fa-sitemap w-5 text-center mr-3"></i>
+                            故事线设计
+                        </a></li>
+                        <li><a href="#" id="nav-scene" class="nav-item flex items-center px-3 py-2 rounded-lg text-sm transition-colors">
+                            <i class="fas fa-map-marked-alt w-5 text-center mr-3"></i>
+                            场景规划
+                        </a></li>
+                        <li><a href="#" id="nav-writing" class="nav-item flex items-center px-3 py-2 rounded-lg text-sm transition-colors">
+                            <i class="fas fa-edit w-5 text-center mr-3"></i>
+                            写作编辑器
+                        </a></li>
+                        <li><a href="#" id="nav-review" class="nav-item flex items-center px-3 py-2 rounded-lg text-sm transition-colors">
+                            <i class="fas fa-spell-check w-5 text-center mr-3"></i>
+                            审核优化
+                        </a></li>
+                        <li><a href="#" id="nav-collaboration" class="nav-item active flex items-center px-3 py-2 rounded-lg text-sm transition-colors">
+                            <i class="fas fa-users-cog w-5 text-center mr-3"></i>
+                            协作设置
+                        </a></li>
+                    </ul>
+                </nav>
+                
+                <!-- 全局功能 -->
+                <nav id="global-navigation">
+                    <h3 class="text-sm font-medium text-text-secondary uppercase tracking-wide mb-3">全局功能</h3>
+                    <ul class="space-y-1">
+                        <li><a href="#" id="nav-inspiration" class="nav-item flex items-center px-3 py-2 rounded-lg text-sm transition-colors">
+                            <i class="fas fa-star w-5 text-center mr-3"></i>
+                            灵感收集
+                        </a></li>
+                        <li><a href="#" id="nav-analytics" class="nav-item flex items-center px-3 py-2 rounded-lg text-sm transition-colors">
+                            <i class="fas fa-chart-bar w-5 text-center mr-3"></i>
+                            数据分析
+                        </a></li>
+                        <li><a href="#" id="nav-templates" class="nav-item flex items-center px-3 py-2 rounded-lg text-sm transition-colors">
+                            <i class="fas fa-layer-group w-5 text-center mr-3"></i>
+                            模板管理
+                        </a></li>
+                        <li><a href="#" id="nav-settings" class="nav-item flex items-center px-3 py-2 rounded-lg text-sm transition-colors">
+                            <i class="fas fa-cog w-5 text-center mr-3"></i>
+                            用户设置
+                        </a></li>
+                    </ul>
+                </nav>
+            </div>
+        </aside>
+
+        <!-- 主内容区 -->
+        <main id="main-content" class="flex-1 ml-64 p-6">
+            <!-- 页面头部 -->
+            <div id="page-header" class="mb-8">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <h1 class="text-2xl font-bold text-text-primary mb-2">协作设置</h1>
+                        <nav id="breadcrumb" class="text-sm text-text-secondary">
+                            <span>《星际迷航：新纪元》</span>
+                            <span class="mx-2">/</span>
+                            <span>协作设置</span>
+                        </nav>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 协作成员列表 -->
+            <section id="collaborators-section" class="mb-8">
+                <div class="flex items-center justify-between mb-4">
+                    <h2 class="text-lg font-semibold text-text-primary">协作成员</h2>
+                    <button id="invite-collaborator-btn" class="bg-primary hover:bg-secondary text-white px-4 py-2 rounded-lg transition-colors flex items-center space-x-2">
+                        <i class="fas fa-user-plus"></i>
+                        <span>邀请协作者</span>
+                    </button>
+                </div>
+                
+                <div class="bg-white rounded-xl shadow-card overflow-hidden">
+                    <div class="overflow-x-auto">
+                        <table class="w-full">
+                            <thead class="bg-bg-secondary">
+                                <tr>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-text-secondary uppercase tracking-wider">成员</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-text-secondary uppercase tracking-wider">角色</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-text-secondary uppercase tracking-wider">加入时间</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-text-secondary uppercase tracking-wider">操作</th>
+                                </tr>
+                            </thead>
+                            <tbody id="collaborators-table-body" class="bg-white divide-y divide-border-light">
+                                <!-- 项目创建者 -->
+                                <tr class="table-row transition-colors">
+                                    <td class="px-6 py-4 whitespace-nowrap">
+                                        <div class="flex items-center">
+                                            <img 
+                                                src="https://s.coze.cn/image/mRnX9P2b0dI/" 
+                                                alt="张小明头像" 
+                                                class="w-10 h-10 rounded-full mr-3"
+                                                data-category="人物"
+                                            >
+                                            <div>
+                                                <div class="text-sm font-medium text-text-primary">张小明</div>
+                                                <div class="text-sm text-text-secondary">zhangxiaoming@example.com</div>
+                                            </div>
+                                            <span class="ml-3 px-2 py-1 text-xs bg-primary bg-opacity-10 text-primary rounded-full">创建者</span>
+                                        </div>
+                                    </td>
+                                    <td class="px-6 py-4 whitespace-nowrap">
+                                        <span class="px-3 py-1 text-sm font-medium bg-success bg-opacity-10 text-success rounded-full">管理员</span>
+                                    </td>
+                                    <td class="px-6 py-4 whitespace-nowrap text-sm text-text-secondary">
+                                        2024-01-15 10:30
+                                    </td>
+                                    <td class="px-6 py-4 whitespace-nowrap text-sm">
+                                        <span class="text-text-secondary">无法移除</span>
+                                    </td>
+                                </tr>
+                                
+                                <!-- 其他协作者 -->
+                                <tr class="table-row transition-colors">
+                                    <td class="px-6 py-4 whitespace-nowrap">
+                                        <div class="flex items-center">
+                                            <img 
+                                                src="https://s.coze.cn/image/7HFOf_WEB5k/" 
+                                                alt="李小红头像" 
+                                                class="w-10 h-10 rounded-full mr-3"
+                                                data-category="人物"
+                                            >
+                                            <div>
+                                                <div class="text-sm font-medium text-text-primary">李小红</div>
+                                                <div class="text-sm text-text-secondary">lixiaohong@example.com</div>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td class="px-6 py-4 whitespace-nowrap">
+                                        <span class="px-3 py-1 text-sm font-medium bg-info bg-opacity-10 text-info rounded-full">编辑</span>
+                                    </td>
+                                    <td class="px-6 py-4 whitespace-nowrap text-sm text-text-secondary">
+                                        2024-01-20 14:15
+                                    </td>
+                                    <td class="px-6 py-4 whitespace-nowrap text-sm">
+                                        <div class="flex items-center space-x-2">
+                                            <button class="edit-permission-btn text-primary hover:text-secondary transition-colors" data-member-id="member2">
+                                                <i class="fas fa-edit"></i>
+                                            </button>
+                                            <button class="remove-member-btn text-danger hover:text-red-700 transition-colors" data-member-id="member2">
+                                                <i class="fas fa-trash"></i>
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                                
+                                <tr class="table-row transition-colors">
+                                    <td class="px-6 py-4 whitespace-nowrap">
+                                        <div class="flex items-center">
+                                            <img 
+                                                src="https://s.coze.cn/image/DUowiFO6nfc/" 
+                                                alt="王大伟头像" 
+                                                class="w-10 h-10 rounded-full mr-3"
+                                                data-category="人物"
+                                            >
+                                            <div>
+                                                <div class="text-sm font-medium text-text-primary">王大伟</div>
+                                                <div class="text-sm text-text-secondary">wangdawei@example.com</div>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td class="px-6 py-4 whitespace-nowrap">
+                                        <span class="px-3 py-1 text-sm font-medium bg-warning bg-opacity-10 text-warning rounded-full">评论者</span>
+                                    </td>
+                                    <td class="px-6 py-4 whitespace-nowrap text-sm text-text-secondary">
+                                        2024-01-22 09:45
+                                    </td>
+                                    <td class="px-6 py-4 whitespace-nowrap text-sm">
+                                        <div class="flex items-center space-x-2">
+                                            <button class="edit-permission-btn text-primary hover:text-secondary transition-colors" data-member-id="member3">
+                                                <i class="fas fa-edit"></i>
+                                            </button>
+                                            <button class="remove-member-btn text-danger hover:text-red-700 transition-colors" data-member-id="member3">
+                                                <i class="fas fa-trash"></i>
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 邀请协作者区 -->
+            <section id="invite-section" class="mb-8">
+                <h2 class="text-lg font-semibold text-text-primary mb-4">邀请协作者</h2>
+                <div class="bg-white rounded-xl shadow-card p-6">
+                    <form id="invite-form" class="space-y-4">
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                                <label for="invite-email" class="block text-sm font-medium text-text-primary mb-2">邮箱地址</label>
+                                <input 
+                                    type="email" 
+                                    id="invite-email" 
+                                    name="email" 
+                                    placeholder="请输入协作者邮箱" 
+                                    class="w-full px-4 py-2 border border-border-light rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent"
+                                    required
+                                >
+                            </div>
+                            <div>
+                                <label for="invite-role" class="block text-sm font-medium text-text-primary mb-2">角色权限</label>
+                                <select 
+                                    id="invite-role" 
+                                    name="role" 
+                                    class="w-full px-4 py-2 border border-border-light rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent"
+                                >
+                                    <option value="editor">编辑</option>
+                                    <option value="commenter">评论者</option>
+                                    <option value="admin">管理员</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div>
+                            <label for="invite-message" class="block text-sm font-medium text-text-primary mb-2">邀请消息（可选）</label>
+                            <textarea 
+                                id="invite-message" 
+                                name="message" 
+                                rows="3" 
+                                placeholder="嗨，我想邀请你一起创作《星际迷航：新纪元》..." 
+                                class="w-full px-4 py-2 border border-border-light rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent resize-none"
+                            ></textarea>
+                        </div>
+                        <div class="flex justify-end">
+                            <button 
+                                type="submit" 
+                                class="bg-primary hover:bg-secondary text-white px-6 py-2 rounded-lg transition-colors flex items-center space-x-2"
+                            >
+                                <i class="fas fa-paper-plane"></i>
+                                <span>发送邀请</span>
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </section>
+
+            <!-- 权限管理区 -->
+            <section id="permissions-section">
+                <h2 class="text-lg font-semibold text-text-primary mb-4">权限说明</h2>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <!-- 管理员权限 -->
+                    <div class="permission-card rounded-xl p-6 transition-all duration-300">
+                        <div class="flex items-center mb-4">
+                            <div class="w-12 h-12 bg-success bg-opacity-10 rounded-lg flex items-center justify-center mr-3">
+                                <i class="fas fa-crown text-success text-xl"></i>
+                            </div>
+                            <div>
+                                <h3 class="font-medium text-text-primary">管理员</h3>
+                                <p class="text-sm text-text-secondary">完全控制权</p>
+                            </div>
+                        </div>
+                        <div class="space-y-2">
+                            <div class="flex items-center text-sm">
+                                <i class="fas fa-check text-success mr-2"></i>
+                                <span class="text-text-secondary">管理项目设置</span>
+                            </div>
+                            <div class="flex items-center text-sm">
+                                <i class="fas fa-check text-success mr-2"></i>
+                                <span class="text-text-secondary">邀请和管理协作者</span>
+                            </div>
+                            <div class="flex items-center text-sm">
+                                <i class="fas fa-check text-success mr-2"></i>
+                                <span class="text-text-secondary">编辑所有内容</span>
+                            </div>
+                            <div class="flex items-center text-sm">
+                                <i class="fas fa-check text-success mr-2"></i>
+                                <span class="text-text-secondary">删除项目</span>
+                            </div>
+                            <div class="flex items-center text-sm">
+                                <i class="fas fa-check text-success mr-2"></i>
+                                <span class="text-text-secondary">导出和分享作品</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 编辑权限 -->
+                    <div class="permission-card rounded-xl p-6 transition-all duration-300">
+                        <div class="flex items-center mb-4">
+                            <div class="w-12 h-12 bg-info bg-opacity-10 rounded-lg flex items-center justify-center mr-3">
+                                <i class="fas fa-edit text-info text-xl"></i>
+                            </div>
+                            <div>
+                                <h3 class="font-medium text-text-primary">编辑</h3>
+                                <p class="text-sm text-text-secondary">创作权限</p>
+                            </div>
+                        </div>
+                        <div class="space-y-2">
+                            <div class="flex items-center text-sm">
+                                <i class="fas fa-check text-success mr-2"></i>
+                                <span class="text-text-secondary">编辑小说内容</span>
+                            </div>
+                            <div class="flex items-center text-sm">
+                                <i class="fas fa-check text-success mr-2"></i>
+                                <span class="text-text-secondary">创建角色和情节</span>
+                            </div>
+                            <div class="flex items-center text-sm">
+                                <i class="fas fa-check text-success mr-2"></i>
+                                <span class="text-text-secondary">添加评论和批注</span>
+                            </div>
+                            <div class="flex items-center text-sm">
+                                <i class="fas fa-check text-success mr-2"></i>
+                                <span class="text-text-secondary">查看项目统计</span>
+                            </div>
+                            <div class="flex items-center text-sm">
+                                <i class="fas fa-times text-danger mr-2"></i>
+                                <span class="text-text-secondary">管理协作者</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 评论者权限 -->
+                    <div class="permission-card rounded-xl p-6 transition-all duration-300">
+                        <div class="flex items-center mb-4">
+                            <div class="w-12 h-12 bg-warning bg-opacity-10 rounded-lg flex items-center justify-center mr-3">
+                                <i class="fas fa-comment text-warning text-xl"></i>
+                            </div>
+                            <div>
+                                <h3 class="font-medium text-text-primary">评论者</h3>
+                                <p class="text-sm text-text-secondary">反馈权限</p>
+                            </div>
+                        </div>
+                        <div class="space-y-2">
+                            <div class="flex items-center text-sm">
+                                <i class="fas fa-check text-success mr-2"></i>
+                                <span class="text-text-secondary">阅读所有内容</span>
+                            </div>
+                            <div class="flex items-center text-sm">
+                                <i class="fas fa-check text-success mr-2"></i>
+                                <span class="text-text-secondary">添加评论和批注</span>
+                            </div>
+                            <div class="flex items-center text-sm">
+                                <i class="fas fa-check text-success mr-2"></i>
+                                <span class="text-text-secondary">查看项目统计</span>
+                            </div>
+                            <div class="flex items-center text-sm">
+                                <i class="fas fa-times text-danger mr-2"></i>
+                                <span class="text-text-secondary">编辑小说内容</span>
+                            </div>
+                            <div class="flex items-center text-sm">
+                                <i class="fas fa-times text-danger mr-2"></i>
+                                <span class="text-text-secondary">管理项目</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- 邀请协作者模态框 -->
+    <div id="invite-modal" class="fixed inset-0 z-50 hidden">
+        <div class="modal-overlay absolute inset-0"></div>
+        <div class="relative flex items-center justify-center min-h-screen p-4">
+            <div class="modal-enter bg-white rounded-xl shadow-card max-w-md w-full">
+                <div class="p-6">
+                    <div class="flex items-center justify-between mb-4">
+                        <h3 class="text-lg font-semibold text-text-primary">邀请协作者</h3>
+                        <button id="close-invite-modal" class="text-text-secondary hover:text-text-primary transition-colors">
+                            <i class="fas fa-times"></i>
+                        </button>
+                    </div>
+                    <form id="modal-invite-form" class="space-y-4">
+                        <div>
+                            <label for="modal-invite-email" class="block text-sm font-medium text-text-primary mb-2">邮箱地址</label>
+                            <input 
+                                type="email" 
+                                id="modal-invite-email" 
+                                name="email" 
+                                placeholder="请输入协作者邮箱" 
+                                class="w-full px-4 py-2 border border-border-light rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent"
+                                required
+                            >
+                        </div>
+                        <div>
+                            <label for="modal-invite-role" class="block text-sm font-medium text-text-primary mb-2">角色权限</label>
+                            <select 
+                                id="modal-invite-role" 
+                                name="role" 
+                                class="w-full px-4 py-2 border border-border-light rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent"
+                            >
+                                <option value="editor">编辑</option>
+                                <option value="commenter">评论者</option>
+                                <option value="admin">管理员</option>
+                            </select>
+                        </div>
+                        <div class="flex space-x-3">
+                            <button 
+                                type="button" 
+                                id="cancel-invite" 
+                                class="flex-1 px-4 py-2 border border-border-light rounded-lg text-text-secondary hover:bg-bg-secondary transition-colors"
+                            >
+                                取消
+                            </button>
+                            <button 
+                                type="submit" 
+                                class="flex-1 bg-primary hover:bg-secondary text-white px-4 py-2 rounded-lg transition-colors"
+                            >
+                                发送邀请
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 编辑权限模态框 -->
+    <div id="edit-permission-modal" class="fixed inset-0 z-50 hidden">
+        <div class="modal-overlay absolute inset-0"></div>
+        <div class="relative flex items-center justify-center min-h-screen p-4">
+            <div class="modal-enter bg-white rounded-xl shadow-card max-w-md w-full">
+                <div class="p-6">
+                    <div class="flex items-center justify-between mb-4">
+                        <h3 class="text-lg font-semibold text-text-primary">编辑权限</h3>
+                        <button id="close-permission-modal" class="text-text-secondary hover:text-text-primary transition-colors">
+                            <i class="fas fa-times"></i>
+                        </button>
+                    </div>
+                    <form id="edit-permission-form" class="space-y-4">
+                        <div>
+                            <label for="member-name" class="block text-sm font-medium text-text-primary mb-2">成员</label>
+                            <div class="flex items-center p-3 bg-bg-secondary rounded-lg">
+                                <img 
+                                    id="member-avatar"
+                                    src="https://s.coze.cn/image/ls8fSi8VGPI/" 
+                                    alt="成员头像" 
+                                    class="w-10 h-10 rounded-full mr-3"
+                                    data-category="人物"
+                                >
+                                <div>
+                                    <div id="member-name-display" class="text-sm font-medium text-text-primary">李小红</div>
+                                    <div id="member-email-display" class="text-sm text-text-secondary">lixiaohong@example.com</div>
+                                </div>
+                            </div>
+                        </div>
+                        <div>
+                            <label for="edit-role" class="block text-sm font-medium text-text-primary mb-2">新角色权限</label>
+                            <select 
+                                id="edit-role" 
+                                name="role" 
+                                class="w-full px-4 py-2 border border-border-light rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent"
+                            >
+                                <option value="editor">编辑</option>
+                                <option value="commenter">评论者</option>
+                                <option value="admin">管理员</option>
+                            </select>
+                        </div>
+                        <div class="flex space-x-3">
+                            <button 
+                                type="button" 
+                                id="cancel-permission" 
+                                class="flex-1 px-4 py-2 border border-border-light rounded-lg text-text-secondary hover:bg-bg-secondary transition-colors"
+                            >
+                                取消
+                            </button>
+                            <button 
+                                type="submit" 
+                                class="flex-1 bg-primary hover:bg-secondary text-white px-4 py-2 rounded-lg transition-colors"
+                            >
+                                保存更改
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 移除成员确认模态框 -->
+    <div id="remove-member-modal" class="fixed inset-0 z-50 hidden">
+        <div class="modal-overlay absolute inset-0"></div>
+        <div class="relative flex items-center justify-center min-h-screen p-4">
+            <div class="modal-enter bg-white rounded-xl shadow-card max-w-md w-full">
+                <div class="p-6">
+                    <div class="text-center">
+                        <div class="w-16 h-16 bg-danger bg-opacity-10 rounded-full flex items-center justify-center mx-auto mb-4">
+                            <i class="fas fa-exclamation-triangle text-danger text-2xl"></i>
+                        </div>
+                        <h3 class="text-lg font-semibold text-text-primary mb-2">确认移除</h3>
+                        <p id="remove-member-message" class="text-text-secondary mb-6">
+                            确定要从项目中移除 <span class="font-medium text-text-primary">李小红</span> 吗？
+                        </p>
+                        <div class="flex space-x-3">
+                            <button 
+                                id="cancel-remove" 
+                                class="flex-1 px-4 py-2 border border-border-light rounded-lg text-text-secondary hover:bg-bg-secondary transition-colors"
+                            >
+                                取消
+                            </button>
+                            <button 
+                                id="confirm-remove" 
+                                class="flex-1 bg-danger hover:bg-red-700 text-white px-4 py-2 rounded-lg transition-colors"
+                            >
+                                确认移除
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // 导航项点击事件
+            document.querySelector('#nav-idea').addEventListener('click', function(e) {
+                e.preventDefault();
+                window.location.href = 'P-IDEA_GENERATION.html';
+            });
+
+            document.querySelector('#nav-character').addEventListener('click', function(e) {
+                e.preventDefault();
+                window.location.href = 'P-CHARACTER_MANAGEMENT.html';
+            });
+
+            document.querySelector('#nav-plot').addEventListener('click', function(e) {
+                e.preventDefault();
+                window.location.href = 'P-PLOT_DESIGN.html';
+            });
+
+            document.querySelector('#nav-scene').addEventListener('click', function(e) {
+                e.preventDefault();
+                window.location.href = 'P-SCENE_PLANNING.html';
+            });
+
+            document.querySelector('#nav-writing').addEventListener('click', function(e) {
+                e.preventDefault();
+                window.location.href = 'P-WRITING_EDITOR.html';
+            });
+
+            document.querySelector('#nav-review').addEventListener('click', function(e) {
+                e.preventDefault();
+                window.location.href = 'P-REVIEW_OPTIMIZATION.html';
+            });
+
+            document.querySelector('#nav-inspiration').addEventListener('click', function(e) {
+                e.preventDefault();
+                window.location.href = 'P-INSPIRATION_COLLECTION.html';
+            });
+
+            document.querySelector('#nav-analytics').addEventListener('click', function(e) {
+                e.preventDefault();
+                window.location.href = 'P-DATA_ANALYTICS.html';
+            });
+
+            document.querySelector('#nav-templates').addEventListener('click', function(e) {
+                e.preventDefault();
+                window.location.href = 'P-TEMPLATE_MANAGEMENT.html';
+            });
+
+            document.querySelector('#nav-settings').addEventListener('click', function(e) {
+                e.preventDefault();
+                window.location.href = 'P-USER_SETTINGS.html';
+            });
+
+            // 模态框控制
+            const inviteModal = document.querySelector('#invite-modal');
+            const permissionModal = document.querySelector('#edit-permission-modal');
+            const removeModal = document.querySelector('#remove-member-modal');
+
+            // 邀请协作者按钮
+            document.querySelector('#invite-collaborator-btn').addEventListener('click', function() {
+                inviteModal.classList.remove('hidden');
+            });
+
+            // 关闭邀请模态框
+            document.querySelector('#close-invite-modal').addEventListener('click', function() {
+                inviteModal.classList.add('hidden');
+            });
+
+            document.querySelector('#cancel-invite').addEventListener('click', function() {
+                inviteModal.classList.add('hidden');
+            });
+
+            // 编辑权限按钮
+            document.querySelectorAll('.edit-permission-btn').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const memberId = this.dataset.memberId;
+                    // 模拟加载成员数据
+                    loadMemberData(memberId);
+                    permissionModal.classList.remove('hidden');
+                });
+            });
+
+            // 关闭权限编辑模态框
+            document.querySelector('#close-permission-modal').addEventListener('click', function() {
+                permissionModal.classList.add('hidden');
+            });
+
+            document.querySelector('#cancel-permission').addEventListener('click', function() {
+                permissionModal.classList.add('hidden');
+            });
+
+            // 移除成员按钮
+            document.querySelectorAll('.remove-member-btn').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const memberId = this.dataset.memberId;
+                    // 模拟加载成员数据
+                    loadRemoveMemberData(memberId);
+                    removeModal.classList.remove('hidden');
+                });
+            });
+
+            // 关闭移除确认模态框
+            document.querySelector('#cancel-remove').addEventListener('click', function() {
+                removeModal.classList.add('hidden');
+            });
+
+            // 点击模态框背景关闭
+            inviteModal.addEventListener('click', function(e) {
+                if (e.target === this) {
+                    this.classList.add('hidden');
+                }
+            });
+
+            permissionModal.addEventListener('click', function(e) {
+                if (e.target === this) {
+                    this.classList.add('hidden');
+                }
+            });
+
+            removeModal.addEventListener('click', function(e) {
+                if (e.target === this) {
+                    this.classList.add('hidden');
+                }
+            });
+
+            // 表单提交事件
+            document.querySelector('#invite-form').addEventListener('submit', function(e) {
+                e.preventDefault();
+                const email = document.querySelector('#invite-email').value;
+                const role = document.querySelector('#invite-role').value;
+                const message = document.querySelector('#invite-message').value;
+                
+                // 模拟发送邀请
+                console.log('发送邀请:', { email, role, message });
+                showNotification('邀请已发送！');
+                
+                // 清空表单
+                this.reset();
+            });
+
+            document.querySelector('#modal-invite-form').addEventListener('submit', function(e) {
+                e.preventDefault();
+                const email = document.querySelector('#modal-invite-email').value;
+                const role = document.querySelector('#modal-invite-role').value;
+                
+                // 模拟发送邀请
+                console.log('发送邀请:', { email, role });
+                inviteModal.classList.add('hidden');
+                showNotification('邀请已发送！');
+                
+                // 清空表单
+                this.reset();
+            });
+
+            document.querySelector('#edit-permission-form').addEventListener('submit', function(e) {
+                e.preventDefault();
+                const role = document.querySelector('#edit-role').value;
+                
+                // 模拟保存权限更改
+                console.log('保存权限更改:', { role });
+                permissionModal.classList.add('hidden');
+                showNotification('权限已更新！');
+            });
+
+            // 确认移除成员
+            document.querySelector('#confirm-remove').addEventListener('click', function() {
+                // 模拟移除成员
+                console.log('移除成员');
+                removeModal.classList.add('hidden');
+                showNotification('成员已移除！');
+            });
+
+            // 工具函数
+            function loadMemberData(memberId) {
+                // 模拟成员数据
+                const memberData = {
+                    'member2': {
+                        name: '李小红',
+                        email: 'lixiaohong@example.com',
+                        avatar: 'https://s.coze.cn/image/MvDwHrD1mIE/',
+                        currentRole: 'editor'
+                    },
+                    'member3': {
+                        name: '王大伟',
+                        email: 'wangdawei@example.com',
+                        avatar: 'https://s.coze.cn/image/TnqMutMZDdo/',
+                        currentRole: 'commenter'
+                    }
+                };
+
+                const member = memberData[memberId];
+                if (member) {
+                    document.querySelector('#member-name-display').textContent = member.name;
+                    document.querySelector('#member-email-display').textContent = member.email;
+                    document.querySelector('#member-avatar').src = member.avatar;
+                    document.querySelector('#edit-role').value = member.currentRole;
+                }
+            }
+
+            function loadRemoveMemberData(memberId) {
+                // 模拟成员数据
+                const memberNames = {
+                    'member2': '李小红',
+                    'member3': '王大伟'
+                };
+
+                const memberName = memberNames[memberId] || '该成员';
+                document.querySelector('#remove-member-message').innerHTML = 
+                    `确定要从项目中移除 <span class="font-medium text-text-primary">${memberName}</span> 吗？`;
+                
+                // 存储要移除的成员ID
+                document.querySelector('#confirm-remove').dataset.memberId = memberId;
+            }
+
+            function showNotification(message) {
+                const notification = document.createElement('div');
+                notification.className = 'fixed top-20 right-6 bg-success text-white px-4 py-2 rounded-lg shadow-lg z-50';
+                notification.textContent = message;
+                document.body.appendChild(notification);
+                
+                setTimeout(() => {
+                    notification.remove();
+                }, 3000);
+            }
+        });
+    </script>
+</body>
+</html>

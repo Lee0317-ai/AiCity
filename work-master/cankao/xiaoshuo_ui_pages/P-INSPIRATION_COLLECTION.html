@@ -1,0 +1,999 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>墨境 - 灵感收集与管理</title>
+    <script src="https://unpkg.byted-static.com/coze/space_ppt_lib/1.0.3-alpha.12/lib/tailwindcss.js"></script>
+    <script src="https://unpkg.byted-static.com/fortawesome/fontawesome-free/6.7.2/js/all.min.js" data-auto-replace-svg="nest"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#6366f1',
+                        secondary: '#8b5cf6',
+                        tertiary: '#06b6d4',
+                        success: '#10b981',
+                        danger: '#ef4444',
+                        warning: '#f59e0b',
+                        info: '#3b82f6',
+                        'text-primary': '#1f2937',
+                        'text-secondary': '#6b7280',
+                        'bg-primary': '#f8fafc',
+                        'bg-secondary': '#f1f5f9',
+                        'border-light': '#e2e8f0',
+                        'card-shadow': '0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06)'
+                    },
+                    boxShadow: {
+                        'card': '0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06)',
+                        'card-hover': '0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05)'
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        .sidebar-transition {
+            transition: all 0.3s ease-in-out;
+        }
+        
+        .card-hover:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+        }
+        
+        .nav-item:hover {
+            background-color: rgba(99, 102, 241, 0.1);
+            color: #6366f1;
+        }
+        
+        .nav-item.active {
+            background-color: #6366f1;
+            color: white;
+        }
+        
+        .inspiration-card {
+            background: linear-gradient(135deg, #ffffff 0%, #f8fafc 100%);
+            border: 1px solid #e2e8f0;
+            transition: all 0.3s ease;
+        }
+        
+        .inspiration-card:hover {
+            border-color: #6366f1;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+        }
+        
+        .type-badge {
+            font-size: 0.75rem;
+            font-weight: 500;
+            padding: 0.25rem 0.5rem;
+            border-radius: 0.375rem;
+        }
+        
+        .type-text {
+            background-color: #dbeafe;
+            color: #2563eb;
+        }
+        
+        .type-image {
+            background-color: #fef3c7;
+            color: #d97706;
+        }
+        
+        .type-link {
+            background-color: #d1fae5;
+            color: #059669;
+        }
+        
+        .type-voice {
+            background-color: #fce7f3;
+            color: #be185d;
+        }
+        
+        .type-mindmap {
+            background-color: #ede9fe;
+            color: #7c3aed;
+        }
+        
+        .tag-item {
+            background-color: #f1f5f9;
+            color: #475569;
+            padding: 0.125rem 0.375rem;
+            border-radius: 0.25rem;
+            font-size: 0.75rem;
+        }
+        
+        .modal-overlay {
+            background-color: rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(4px);
+        }
+        
+        .drawer-overlay {
+            background-color: rgba(0, 0, 0, 0.3);
+            backdrop-filter: blur(2px);
+        }
+    </style>
+</head>
+<body class="bg-bg-primary min-h-screen">
+    <!-- 顶部导航栏 -->
+    <header id="top-navbar" class="fixed top-0 left-0 right-0 bg-white border-b border-border-light h-16 z-50">
+        <div class="flex items-center justify-between h-full px-6">
+            <!-- Logo和品牌 -->
+            <div id="brand-section" class="flex items-center space-x-4">
+                <div id="logo" class="flex items-center space-x-2">
+                    <div class="w-8 h-8 bg-gradient-to-br from-primary to-secondary rounded-lg flex items-center justify-center">
+                        <i class="fas fa-feather-alt text-white text-sm"></i>
+                    </div>
+                    <span class="text-xl font-bold text-text-primary">墨境</span>
+                </div>
+            </div>
+            
+            <!-- 中央搜索框 -->
+            <div id="search-section" class="flex-1 max-w-md mx-8">
+                <div class="relative">
+                    <input 
+                        type="text" 
+                        id="global-search" 
+                        placeholder="搜索项目、角色、情节..." 
+                        class="w-full pl-10 pr-4 py-2 border border-border-light rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent"
+                    >
+                    <i class="fas fa-search absolute left-3 top-1/2 transform -translate-y-1/2 text-text-secondary"></i>
+                </div>
+            </div>
+            
+            <!-- 右侧操作区 -->
+            <div id="header-actions" class="flex items-center space-x-4">
+                <!-- 消息通知 -->
+                <button id="notification-btn" class="relative p-2 text-text-secondary hover:text-primary transition-colors">
+                    <i class="fas fa-bell text-lg"></i>
+                    <span class="absolute -top-1 -right-1 w-3 h-3 bg-danger rounded-full"></span>
+                </button>
+                
+                <!-- 用户头像和下拉菜单 -->
+                <div id="user-menu" class="relative">
+                    <button id="user-menu-btn" class="flex items-center space-x-2 p-1 rounded-lg hover:bg-bg-secondary transition-colors">
+                        <img 
+                            src="https://s.coze.cn/image/D44sN_xxdcM/" 
+                            alt="用户头像" 
+                            class="w-8 h-8 rounded-full"
+                            data-category="人物"
+                        >
+                        <span class="text-sm text-text-primary">张小明</span>
+                        <i class="fas fa-chevron-down text-xs text-text-secondary"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- 主布局容器 -->
+    <div id="main-layout" class="flex pt-16">
+        <!-- 左侧菜单 -->
+        <aside id="sidebar" class="fixed left-0 top-16 bottom-0 w-64 bg-white border-r border-border-light sidebar-transition z-40">
+            <div class="p-4">
+                <!-- 全局功能导航 -->
+                <nav id="global-navigation">
+                    <h3 class="text-sm font-medium text-text-secondary uppercase tracking-wide mb-3">全局功能</h3>
+                    <ul class="space-y-1">
+                        <li><a href="#" id="nav-dashboard" class="nav-item flex items-center px-3 py-2 rounded-lg text-sm transition-colors">
+                            <i class="fas fa-home w-5 text-center mr-3"></i>
+                            工作台
+                        </a></li>
+                        <li><a href="#" id="nav-inspiration" class="nav-item active flex items-center px-3 py-2 rounded-lg text-sm transition-colors">
+                            <i class="fas fa-star w-5 text-center mr-3"></i>
+                            灵感收集
+                        </a></li>
+                        <li><a href="#" id="nav-analytics" class="nav-item flex items-center px-3 py-2 rounded-lg text-sm transition-colors">
+                            <i class="fas fa-chart-bar w-5 text-center mr-3"></i>
+                            数据分析
+                        </a></li>
+                        <li><a href="#" id="nav-templates" class="nav-item flex items-center px-3 py-2 rounded-lg text-sm transition-colors">
+                            <i class="fas fa-layer-group w-5 text-center mr-3"></i>
+                            模板管理
+                        </a></li>
+                        <li><a href="#" id="nav-settings" class="nav-item flex items-center px-3 py-2 rounded-lg text-sm transition-colors">
+                            <i class="fas fa-cog w-5 text-center mr-3"></i>
+                            用户设置
+                        </a></li>
+                    </ul>
+                </nav>
+            </div>
+        </aside>
+
+        <!-- 主内容区 -->
+        <main id="main-content" class="flex-1 ml-64 p-6">
+            <!-- 页面头部 -->
+            <div id="page-header" class="mb-8">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <h1 class="text-2xl font-bold text-text-primary mb-2">灵感收集与管理</h1>
+                        <nav id="breadcrumb" class="text-sm text-text-secondary">
+                            <span>全局功能</span>
+                            <span class="mx-2">/</span>
+                            <span>灵感收集</span>
+                        </nav>
+                    </div>
+                    <button id="new-inspiration-btn" class="bg-primary hover:bg-secondary text-white px-4 py-2 rounded-lg transition-colors flex items-center space-x-2">
+                        <i class="fas fa-plus"></i>
+                        <span>新建灵感</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- 工具栏区域 -->
+            <div id="toolbar" class="bg-white rounded-xl shadow-card p-4 mb-6">
+                <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between space-y-4 lg:space-y-0">
+                    <!-- 搜索框 -->
+                    <div class="flex-1 lg:max-w-md">
+                        <div class="relative">
+                            <input 
+                                type="text" 
+                                id="inspiration-search" 
+                                placeholder="搜索灵感内容、标签..." 
+                                class="w-full pl-10 pr-4 py-2 border border-border-light rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent"
+                            >
+                            <i class="fas fa-search absolute left-3 top-1/2 transform -translate-y-1/2 text-text-secondary"></i>
+                        </div>
+                    </div>
+                    
+                    <!-- 筛选条件 -->
+                    <div class="flex flex-wrap items-center space-x-4">
+                        <!-- 类型筛选 -->
+                        <div class="flex items-center space-x-2">
+                            <label for="type-filter" class="text-sm text-text-secondary">类型:</label>
+                            <select id="type-filter" class="text-sm border border-border-light rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-primary">
+                                <option value="">全部类型</option>
+                                <option value="text">文本</option>
+                                <option value="image">图片</option>
+                                <option value="link">链接</option>
+                                <option value="voice">语音</option>
+                                <option value="mindmap">思维导图</option>
+                            </select>
+                        </div>
+                        
+                        <!-- 标签筛选 -->
+                        <div class="flex items-center space-x-2">
+                            <label for="tag-filter" class="text-sm text-text-secondary">标签:</label>
+                            <select id="tag-filter" class="text-sm border border-border-light rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-primary">
+                                <option value="">全部标签</option>
+                                <option value="科幻">科幻</option>
+                                <option value="角色">角色</option>
+                                <option value="情节">情节</option>
+                                <option value="世界观">世界观</option>
+                                <option value="对话">对话</option>
+                            </select>
+                        </div>
+                        
+                        <!-- 批量操作 -->
+                        <div class="flex items-center space-x-2">
+                            <button id="batch-delete-btn" class="text-sm text-danger hover:text-red-700 px-3 py-2 border border-danger rounded-lg hover:bg-red-50 transition-colors disabled:opacity-50" disabled>
+                                <i class="fas fa-trash mr-1"></i>
+                                批量删除
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 灵感列表 -->
+            <div id="inspiration-list" class="mb-8">
+                <div class="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-6">
+                    <!-- 灵感卡片1 - 文本类型 -->
+                    <div class="inspiration-card rounded-xl p-6 cursor-pointer" data-inspiration-id="insp-001">
+                        <div class="flex items-start justify-between mb-4">
+                            <span class="type-badge type-text">文本</span>
+                            <div class="flex items-center space-x-2">
+                                <button class="edit-inspiration-btn p-1 text-text-secondary hover:text-primary transition-colors" data-id="insp-001">
+                                    <i class="fas fa-edit text-sm"></i>
+                                </button>
+                                <button class="delete-inspiration-btn p-1 text-text-secondary hover:text-danger transition-colors" data-id="insp-001">
+                                    <i class="fas fa-trash text-sm"></i>
+                                </button>
+                            </div>
+                        </div>
+                        <h3 class="font-medium text-text-primary mb-2 line-clamp-2">星际战争中的道德困境</h3>
+                        <p class="text-sm text-text-secondary mb-4 line-clamp-3">在未来的星际战争中，人类舰队面临一个艰难的选择：为了保护地球，是否应该牺牲一个无辜的外星文明？这个道德困境可以作为故事的核心冲突...</p>
+                        <div class="flex flex-wrap gap-1 mb-4">
+                            <span class="tag-item">科幻</span>
+                            <span class="tag-item">道德</span>
+                            <span class="tag-item">冲突</span>
+                        </div>
+                        <div class="flex items-center justify-between text-xs text-text-secondary">
+                            <span>2024-01-15 14:30</span>
+                            <button class="transform-inspiration-btn text-primary hover:text-secondary" data-id="insp-001">
+                                <i class="fas fa-magic mr-1"></i>
+                                转化
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- 灵感卡片2 - 图片类型 -->
+                    <div class="inspiration-card rounded-xl p-6 cursor-pointer" data-inspiration-id="insp-002">
+                        <div class="flex items-start justify-between mb-4">
+                            <span class="type-badge type-image">图片</span>
+                            <div class="flex items-center space-x-2">
+                                <button class="edit-inspiration-btn p-1 text-text-secondary hover:text-primary transition-colors" data-id="insp-002">
+                                    <i class="fas fa-edit text-sm"></i>
+                                </button>
+                                <button class="delete-inspiration-btn p-1 text-text-secondary hover:text-danger transition-colors" data-id="insp-002">
+                                    <i class="fas fa-trash text-sm"></i>
+                                </button>
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            <img 
+                                src="https://s.coze.cn/image/pXbyQaTF0UA/" 
+                                alt="未来城市概念图" 
+                                class="w-full h-32 object-cover rounded-lg"
+                                data-category="建筑城市"
+                            >
+                        </div>
+                        <h3 class="font-medium text-text-primary mb-2">未来都市的垂直花园</h3>
+                        <p class="text-sm text-text-secondary mb-4 line-clamp-2">垂直花园建筑可以作为科幻小说中的重要场景设定，展现环保与科技的结合</p>
+                        <div class="flex flex-wrap gap-1 mb-4">
+                            <span class="tag-item">场景</span>
+                            <span class="tag-item">科幻</span>
+                            <span class="tag-item">环保</span>
+                        </div>
+                        <div class="flex items-center justify-between text-xs text-text-secondary">
+                            <span>2024-01-14 09:15</span>
+                            <button class="transform-inspiration-btn text-primary hover:text-secondary" data-id="insp-002">
+                                <i class="fas fa-magic mr-1"></i>
+                                转化
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- 灵感卡片3 - 链接类型 -->
+                    <div class="inspiration-card rounded-xl p-6 cursor-pointer" data-inspiration-id="insp-003">
+                        <div class="flex items-start justify-between mb-4">
+                            <span class="type-badge type-link">链接</span>
+                            <div class="flex items-center space-x-2">
+                                <button class="edit-inspiration-btn p-1 text-text-secondary hover:text-primary transition-colors" data-id="insp-003">
+                                    <i class="fas fa-edit text-sm"></i>
+                                </button>
+                                <button class="delete-inspiration-btn p-1 text-text-secondary hover:text-danger transition-colors" data-id="insp-003">
+                                    <i class="fas fa-trash text-sm"></i>
+                                </button>
+                            </div>
+                        </div>
+                        <div class="flex items-center space-x-3 mb-3">
+                            <div class="w-10 h-10 bg-blue-100 rounded-lg flex items-center justify-center">
+                                <i class="fas fa-link text-blue-600"></i>
+                            </div>
+                            <div class="flex-1">
+                                <h3 class="font-medium text-text-primary">AI与人类协作的未来</h3>
+                                <p class="text-xs text-text-secondary">ted.com</p>
+                            </div>
+                        </div>
+                        <p class="text-sm text-text-secondary mb-4 line-clamp-2">这个TED演讲探讨了AI如何成为人类的创意伙伴，对角色设计有启发</p>
+                        <div class="flex flex-wrap gap-1 mb-4">
+                            <span class="tag-item">AI</span>
+                            <span class="tag-item">角色</span>
+                            <span class="tag-item">未来</span>
+                        </div>
+                        <div class="flex items-center justify-between text-xs text-text-secondary">
+                            <span>2024-01-13 16:45</span>
+                            <button class="transform-inspiration-btn text-primary hover:text-secondary" data-id="insp-003">
+                                <i class="fas fa-magic mr-1"></i>
+                                转化
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- 灵感卡片4 - 语音类型 -->
+                    <div class="inspiration-card rounded-xl p-6 cursor-pointer" data-inspiration-id="insp-004">
+                        <div class="flex items-start justify-between mb-4">
+                            <span class="type-badge type-voice">语音</span>
+                            <div class="flex items-center space-x-2">
+                                <button class="edit-inspiration-btn p-1 text-text-secondary hover:text-primary transition-colors" data-id="insp-004">
+                                    <i class="fas fa-edit text-sm"></i>
+                                </button>
+                                <button class="delete-inspiration-btn p-1 text-text-secondary hover:text-danger transition-colors" data-id="insp-004">
+                                    <i class="fas fa-trash text-sm"></i>
+                                </button>
+                            </div>
+                        </div>
+                        <div class="flex items-center space-x-3 mb-3">
+                            <div class="w-10 h-10 bg-pink-100 rounded-lg flex items-center justify-center">
+                                <i class="fas fa-microphone text-pink-600"></i>
+                            </div>
+                            <div class="flex-1">
+                                <h3 class="font-medium text-text-primary">角色对话灵感</h3>
+                                <p class="text-xs text-text-secondary">音频笔记 · 2:30</p>
+                            </div>
+                        </div>
+                        <p class="text-sm text-text-secondary mb-4 line-clamp-2">记录了一些有趣的对话片段，可以作为角色对话的参考素材</p>
+                        <div class="flex flex-wrap gap-1 mb-4">
+                            <span class="tag-item">对话</span>
+                            <span class="tag-item">角色</span>
+                            <span class="tag-item">语音</span>
+                        </div>
+                        <div class="flex items-center justify-between text-xs text-text-secondary">
+                            <span>2024-01-12 20:10</span>
+                            <button class="transform-inspiration-btn text-primary hover:text-secondary" data-id="insp-004">
+                                <i class="fas fa-magic mr-1"></i>
+                                转化
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- 灵感卡片5 - 思维导图类型 -->
+                    <div class="inspiration-card rounded-xl p-6 cursor-pointer" data-inspiration-id="insp-005">
+                        <div class="flex items-start justify-between mb-4">
+                            <span class="type-badge type-mindmap">思维导图</span>
+                            <div class="flex items-center space-x-2">
+                                <button class="edit-inspiration-btn p-1 text-text-secondary hover:text-primary transition-colors" data-id="insp-005">
+                                    <i class="fas fa-edit text-sm"></i>
+                                </button>
+                                <button class="delete-inspiration-btn p-1 text-text-secondary hover:text-danger transition-colors" data-id="insp-005">
+                                    <i class="fas fa-trash text-sm"></i>
+                                </button>
+                            </div>
+                        </div>
+                        <div class="flex items-center space-x-3 mb-3">
+                            <div class="w-10 h-10 bg-purple-100 rounded-lg flex items-center justify-center">
+                                <i class="fas fa-project-diagram text-purple-600"></i>
+                            </div>
+                            <div class="flex-1">
+                                <h3 class="font-medium text-text-primary">故事分支结构</h3>
+                                <p class="text-xs text-text-secondary">思维导图文件</p>
+                            </div>
+                        </div>
+                        <p class="text-sm text-text-secondary mb-4 line-clamp-2">关于故事多线叙事的结构设计，包含多个可能的情节发展方向</p>
+                        <div class="flex flex-wrap gap-1 mb-4">
+                            <span class="tag-item">情节</span>
+                            <span class="tag-item">结构</span>
+                            <span class="tag-item">分支</span>
+                        </div>
+                        <div class="flex items-center justify-between text-xs text-text-secondary">
+                            <span>2024-01-11 11:20</span>
+                            <button class="transform-inspiration-btn text-primary hover:text-secondary" data-id="insp-005">
+                                <i class="fas fa-magic mr-1"></i>
+                                转化
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- 灵感卡片6 - 文本类型 -->
+                    <div class="inspiration-card rounded-xl p-6 cursor-pointer" data-inspiration-id="insp-006">
+                        <div class="flex items-start justify-between mb-4">
+                            <span class="type-badge type-text">文本</span>
+                            <div class="flex items-center space-x-2">
+                                <button class="edit-inspiration-btn p-1 text-text-secondary hover:text-primary transition-colors" data-id="insp-006">
+                                    <i class="fas fa-edit text-sm"></i>
+                                </button>
+                                <button class="delete-inspiration-btn p-1 text-text-secondary hover:text-danger transition-colors" data-id="insp-006">
+                                    <i class="fas fa-trash text-sm"></i>
+                                </button>
+                            </div>
+                        </div>
+                        <h3 class="font-medium text-text-primary mb-2 line-clamp-2">时间循环的哲学思考</h3>
+                        <p class="text-sm text-text-secondary mb-4 line-clamp-3">如果时间可以循环，角色如何面对重复的人生？这种设定可以深入探讨命运、自由意志和人生意义的哲学问题...</p>
+                        <div class="flex flex-wrap gap-1 mb-4">
+                            <span class="tag-item">哲学</span>
+                            <span class="tag-item">时间</span>
+                            <span class="tag-item">设定</span>
+                        </div>
+                        <div class="flex items-center justify-between text-xs text-text-secondary">
+                            <span>2024-01-10 13:55</span>
+                            <button class="transform-inspiration-btn text-primary hover:text-secondary" data-id="insp-006">
+                                <i class="fas fa-magic mr-1"></i>
+                                转化
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 分页区域 -->
+            <div id="pagination" class="flex items-center justify-between">
+                <div class="text-sm text-text-secondary">
+                    显示 1-6 条，共 24 条记录
+                </div>
+                <div class="flex items-center space-x-2">
+                    <button id="prev-page" class="px-3 py-2 text-sm border border-border-light rounded-lg hover:bg-bg-secondary transition-colors disabled:opacity-50" disabled>
+                        <i class="fas fa-chevron-left mr-1"></i>
+                        上一页
+                    </button>
+                    <button class="px-3 py-2 text-sm bg-primary text-white rounded-lg">1</button>
+                    <button class="px-3 py-2 text-sm border border-border-light rounded-lg hover:bg-bg-secondary transition-colors">2</button>
+                    <button class="px-3 py-2 text-sm border border-border-light rounded-lg hover:bg-bg-secondary transition-colors">3</button>
+                    <span class="px-2 text-text-secondary">...</span>
+                    <button class="px-3 py-2 text-sm border border-border-light rounded-lg hover:bg-bg-secondary transition-colors">4</button>
+                    <button id="next-page" class="px-3 py-2 text-sm border border-border-light rounded-lg hover:bg-bg-secondary transition-colors">
+                        下一页
+                        <i class="fas fa-chevron-right ml-1"></i>
+                    </button>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- 新建灵感模态框 -->
+    <div id="new-inspiration-modal" class="fixed inset-0 z-50 hidden">
+        <div class="modal-overlay absolute inset-0"></div>
+        <div class="relative flex items-center justify-center min-h-screen p-4">
+            <div class="bg-white rounded-xl shadow-xl w-full max-w-2xl max-h-[90vh] overflow-y-auto">
+                <div class="p-6 border-b border-border-light">
+                    <h3 class="text-lg font-semibold text-text-primary">新建灵感</h3>
+                </div>
+                <div class="p-6">
+                    <form id="new-inspiration-form" class="space-y-4">
+                        <div>
+                            <label for="inspiration-type" class="block text-sm font-medium text-text-primary mb-2">灵感类型 *</label>
+                            <select id="inspiration-type" name="type" class="w-full px-3 py-2 border border-border-light rounded-lg focus:outline-none focus:ring-2 focus:ring-primary" required>
+                                <option value="">请选择类型</option>
+                                <option value="text">文本</option>
+                                <option value="image">图片</option>
+                                <option value="link">链接</option>
+                                <option value="voice">语音</option>
+                                <option value="mindmap">思维导图</option>
+                            </select>
+                        </div>
+                        
+                        <div>
+                            <label for="inspiration-title" class="block text-sm font-medium text-text-primary mb-2">标题 *</label>
+                            <input type="text" id="inspiration-title" name="title" class="w-full px-3 py-2 border border-border-light rounded-lg focus:outline-none focus:ring-2 focus:ring-primary" placeholder="请输入灵感标题" required>
+                        </div>
+                        
+                        <div>
+                            <label for="inspiration-content" class="block text-sm font-medium text-text-primary mb-2">内容 *</label>
+                            <textarea id="inspiration-content" name="content" rows="4" class="w-full px-3 py-2 border border-border-light rounded-lg focus:outline-none focus:ring-2 focus:ring-primary" placeholder="请输入灵感内容" required></textarea>
+                        </div>
+                        
+                        <div>
+                            <label for="inspiration-tags" class="block text-sm font-medium text-text-primary mb-2">标签</label>
+                            <input type="text" id="inspiration-tags" name="tags" class="w-full px-3 py-2 border border-border-light rounded-lg focus:outline-none focus:ring-2 focus:ring-primary" placeholder="请输入标签，用逗号分隔">
+                        </div>
+                        
+                        <div class="flex justify-end space-x-3 pt-4">
+                            <button type="button" id="cancel-new-inspiration" class="px-4 py-2 border border-border-light rounded-lg hover:bg-bg-secondary transition-colors">
+                                取消
+                            </button>
+                            <button type="submit" class="px-4 py-2 bg-primary text-white rounded-lg hover:bg-secondary transition-colors">
+                                保存
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 编辑灵感模态框 -->
+    <div id="edit-inspiration-modal" class="fixed inset-0 z-50 hidden">
+        <div class="modal-overlay absolute inset-0"></div>
+        <div class="relative flex items-center justify-center min-h-screen p-4">
+            <div class="bg-white rounded-xl shadow-xl w-full max-w-2xl max-h-[90vh] overflow-y-auto">
+                <div class="p-6 border-b border-border-light">
+                    <h3 class="text-lg font-semibold text-text-primary">编辑灵感</h3>
+                </div>
+                <div class="p-6">
+                    <form id="edit-inspiration-form" class="space-y-4">
+                        <input type="hidden" id="edit-inspiration-id" name="id">
+                        
+                        <div>
+                            <label for="edit-inspiration-type" class="block text-sm font-medium text-text-primary mb-2">灵感类型 *</label>
+                            <select id="edit-inspiration-type" name="type" class="w-full px-3 py-2 border border-border-light rounded-lg focus:outline-none focus:ring-2 focus:ring-primary" required>
+                                <option value="">请选择类型</option>
+                                <option value="text">文本</option>
+                                <option value="image">图片</option>
+                                <option value="link">链接</option>
+                                <option value="voice">语音</option>
+                                <option value="mindmap">思维导图</option>
+                            </select>
+                        </div>
+                        
+                        <div>
+                            <label for="edit-inspiration-title" class="block text-sm font-medium text-text-primary mb-2">标题 *</label>
+                            <input type="text" id="edit-inspiration-title" name="title" class="w-full px-3 py-2 border border-border-light rounded-lg focus:outline-none focus:ring-2 focus:ring-primary" placeholder="请输入灵感标题" required>
+                        </div>
+                        
+                        <div>
+                            <label for="edit-inspiration-content" class="block text-sm font-medium text-text-primary mb-2">内容 *</label>
+                            <textarea id="edit-inspiration-content" name="content" rows="4" class="w-full px-3 py-2 border border-border-light rounded-lg focus:outline-none focus:ring-2 focus:ring-primary" placeholder="请输入灵感内容" required></textarea>
+                        </div>
+                        
+                        <div>
+                            <label for="edit-inspiration-tags" class="block text-sm font-medium text-text-primary mb-2">标签</label>
+                            <input type="text" id="edit-inspiration-tags" name="tags" class="w-full px-3 py-2 border border-border-light rounded-lg focus:outline-none focus:ring-2 focus:ring-primary" placeholder="请输入标签，用逗号分隔">
+                        </div>
+                        
+                        <div class="flex justify-end space-x-3 pt-4">
+                            <button type="button" id="cancel-edit-inspiration" class="px-4 py-2 border border-border-light rounded-lg hover:bg-bg-secondary transition-colors">
+                                取消
+                            </button>
+                            <button type="submit" class="px-4 py-2 bg-primary text-white rounded-lg hover:bg-secondary transition-colors">
+                                保存
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 转化灵感模态框 -->
+    <div id="transform-inspiration-modal" class="fixed inset-0 z-50 hidden">
+        <div class="modal-overlay absolute inset-0"></div>
+        <div class="relative flex items-center justify-center min-h-screen p-4">
+            <div class="bg-white rounded-xl shadow-xl w-full max-w-md">
+                <div class="p-6 border-b border-border-light">
+                    <h3 class="text-lg font-semibold text-text-primary">转化灵感</h3>
+                </div>
+                <div class="p-6">
+                    <form id="transform-inspiration-form" class="space-y-4">
+                        <input type="hidden" id="transform-inspiration-id" name="id">
+                        
+                        <div>
+                            <label for="transform-target-type" class="block text-sm font-medium text-text-primary mb-2">转化类型 *</label>
+                            <select id="transform-target-type" name="targetType" class="w-full px-3 py-2 border border-border-light rounded-lg focus:outline-none focus:ring-2 focus:ring-primary" required>
+                                <option value="">请选择转化类型</option>
+                                <option value="character">角色设定</option>
+                                <option value="plot">情节点</option>
+                                <option value="scene">场景描述</option>
+                                <option value="world">世界观设定</option>
+                                <option value="dialogue">对话内容</option>
+                            </select>
+                        </div>
+                        
+                        <div>
+                            <label for="transform-target-project" class="block text-sm font-medium text-text-primary mb-2">目标项目</label>
+                            <select id="transform-target-project" name="targetProject" class="w-full px-3 py-2 border border-border-light rounded-lg focus:outline-none focus:ring-2 focus:ring-primary">
+                                <option value="">不指定项目</option>
+                                <option value="proj-001">《星际迷航：新纪元》</option>
+                                <option value="proj-002">《魔法学院编年史》</option>
+                                <option value="proj-003">《赛博朋克2077：重生》</option>
+                            </select>
+                        </div>
+                        
+                        <div class="flex justify-end space-x-3 pt-4">
+                            <button type="button" id="cancel-transform-inspiration" class="px-4 py-2 border border-border-light rounded-lg hover:bg-bg-secondary transition-colors">
+                                取消
+                            </button>
+                            <button type="submit" class="px-4 py-2 bg-primary text-white rounded-lg hover:bg-secondary transition-colors">
+                                转化
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 灵感详情抽屉 -->
+    <div id="inspiration-detail-drawer" class="fixed inset-0 z-50 hidden">
+        <div class="drawer-overlay absolute inset-0"></div>
+        <div class="relative flex justify-end min-h-screen">
+            <div class="bg-white rounded-l-xl shadow-xl w-full max-w-2xl max-h-full overflow-y-auto">
+                <div class="p-6 border-b border-border-light">
+                    <div class="flex items-center justify-between">
+                        <h3 class="text-lg font-semibold text-text-primary">灵感详情</h3>
+                        <button id="close-detail-drawer" class="p-1 text-text-secondary hover:text-text-primary transition-colors">
+                            <i class="fas fa-times"></i>
+                        </button>
+                    </div>
+                </div>
+                <div class="p-6">
+                    <div id="inspiration-detail-content">
+                        <!-- 动态内容将在这里显示 -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 删除确认对话框 -->
+    <div id="delete-confirmation-modal" class="fixed inset-0 z-50 hidden">
+        <div class="modal-overlay absolute inset-0"></div>
+        <div class="relative flex items-center justify-center min-h-screen p-4">
+            <div class="bg-white rounded-xl shadow-xl w-full max-w-md">
+                <div class="p-6 text-center">
+                    <div class="w-16 h-16 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                        <i class="fas fa-exclamation-triangle text-red-600 text-2xl"></i>
+                    </div>
+                    <h3 class="text-lg font-semibold text-text-primary mb-2">确认删除</h3>
+                    <p class="text-text-secondary mb-6">确定要删除这个灵感吗？此操作无法撤销。</p>
+                    <div class="flex justify-center space-x-3">
+                        <button id="cancel-delete" class="px-4 py-2 border border-border-light rounded-lg hover:bg-bg-secondary transition-colors">
+                            取消
+                        </button>
+                        <button id="confirm-delete" class="px-4 py-2 bg-danger text-white rounded-lg hover:bg-red-700 transition-colors">
+                            删除
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // 导航按钮点击事件
+            document.querySelector('#nav-dashboard').addEventListener('click', function(e) {
+                e.preventDefault();
+                window.location.href = 'P-DASHBOARD.html';
+            });
+
+            document.querySelector('#nav-analytics').addEventListener('click', function(e) {
+                e.preventDefault();
+                window.location.href = 'P-DATA_ANALYTICS.html';
+            });
+
+            document.querySelector('#nav-templates').addEventListener('click', function(e) {
+                e.preventDefault();
+                window.location.href = 'P-TEMPLATE_MANAGEMENT.html';
+            });
+
+            document.querySelector('#nav-settings').addEventListener('click', function(e) {
+                e.preventDefault();
+                window.location.href = 'P-USER_SETTINGS.html';
+            });
+
+            // 新建灵感按钮点击事件
+            document.querySelector('#new-inspiration-btn').addEventListener('click', function() {
+                document.querySelector('#new-inspiration-modal').classList.remove('hidden');
+            });
+
+            // 取消新建灵感
+            document.querySelector('#cancel-new-inspiration').addEventListener('click', function() {
+                document.querySelector('#new-inspiration-modal').classList.add('hidden');
+                document.querySelector('#new-inspiration-form').reset();
+            });
+
+            // 新建灵感表单提交
+            document.querySelector('#new-inspiration-form').addEventListener('submit', function(e) {
+                e.preventDefault();
+                // 模拟保存操作
+                showNotification('灵感创建成功！');
+                document.querySelector('#new-inspiration-modal').classList.add('hidden');
+                document.querySelector('#new-inspiration-form').reset();
+            });
+
+            // 编辑灵感按钮点击事件
+            document.querySelectorAll('.edit-inspiration-btn').forEach(btn => {
+                btn.addEventListener('click', function(e) {
+                    e.stopPropagation();
+                    const inspirationId = this.dataset.id;
+                    loadInspirationDataForEdit(inspirationId);
+                    document.querySelector('#edit-inspiration-modal').classList.remove('hidden');
+                });
+            });
+
+            // 取消编辑灵感
+            document.querySelector('#cancel-edit-inspiration').addEventListener('click', function() {
+                document.querySelector('#edit-inspiration-modal').classList.add('hidden');
+            });
+
+            // 编辑灵感表单提交
+            document.querySelector('#edit-inspiration-form').addEventListener('submit', function(e) {
+                e.preventDefault();
+                // 模拟保存操作
+                showNotification('灵感更新成功！');
+                document.querySelector('#edit-inspiration-modal').classList.add('hidden');
+            });
+
+            // 转化灵感按钮点击事件
+            document.querySelectorAll('.transform-inspiration-btn').forEach(btn => {
+                btn.addEventListener('click', function(e) {
+                    e.stopPropagation();
+                    const inspirationId = this.dataset.id;
+                    document.querySelector('#transform-inspiration-id').value = inspirationId;
+                    document.querySelector('#transform-inspiration-modal').classList.remove('hidden');
+                });
+            });
+
+            // 取消转化灵感
+            document.querySelector('#cancel-transform-inspiration').addEventListener('click', function() {
+                document.querySelector('#transform-inspiration-modal').classList.add('hidden');
+            });
+
+            // 转化灵感表单提交
+            document.querySelector('#transform-inspiration-form').addEventListener('submit', function(e) {
+                e.preventDefault();
+                // 模拟转化操作
+                showNotification('灵感转化成功！');
+                document.querySelector('#transform-inspiration-modal').classList.add('hidden');
+            });
+
+            // 灵感卡片点击事件（查看详情）
+            document.querySelectorAll('.inspiration-card').forEach(card => {
+                card.addEventListener('click', function() {
+                    const inspirationId = this.dataset.inspirationId;
+                    loadInspirationDetail(inspirationId);
+                    document.querySelector('#inspiration-detail-drawer').classList.remove('hidden');
+                });
+            });
+
+            // 关闭详情抽屉
+            document.querySelector('#close-detail-drawer').addEventListener('click', function() {
+                document.querySelector('#inspiration-detail-drawer').classList.add('hidden');
+            });
+
+            // 删除灵感按钮点击事件
+            let inspirationToDelete = null;
+            document.querySelectorAll('.delete-inspiration-btn').forEach(btn => {
+                btn.addEventListener('click', function(e) {
+                    e.stopPropagation();
+                    inspirationToDelete = this.dataset.id;
+                    document.querySelector('#delete-confirmation-modal').classList.remove('hidden');
+                });
+            });
+
+            // 取消删除
+            document.querySelector('#cancel-delete').addEventListener('click', function() {
+                document.querySelector('#delete-confirmation-modal').classList.add('hidden');
+                inspirationToDelete = null;
+            });
+
+            // 确认删除
+            document.querySelector('#confirm-delete').addEventListener('click', function() {
+                if (inspirationToDelete) {
+                    // 模拟删除操作
+                    const card = document.querySelector(`[data-inspiration-id="${inspirationToDelete}"]`);
+                    if (card) {
+                        card.remove();
+                    }
+                    showNotification('灵感删除成功！');
+                    document.querySelector('#delete-confirmation-modal').classList.add('hidden');
+                    inspirationToDelete = null;
+                }
+            });
+
+            // 搜索功能
+            document.querySelector('#inspiration-search').addEventListener('input', function() {
+                const searchTerm = this.value.toLowerCase();
+                filterInspirations(searchTerm, document.querySelector('#type-filter').value, document.querySelector('#tag-filter').value);
+            });
+
+            // 类型筛选
+            document.querySelector('#type-filter').addEventListener('change', function() {
+                const typeFilter = this.value;
+                filterInspirations(document.querySelector('#inspiration-search').value.toLowerCase(), typeFilter, document.querySelector('#tag-filter').value);
+            });
+
+            // 标签筛选
+            document.querySelector('#tag-filter').addEventListener('change', function() {
+                const tagFilter = this.value;
+                filterInspirations(document.querySelector('#inspiration-search').value.toLowerCase(), document.querySelector('#type-filter').value, tagFilter);
+            });
+
+            // 模态框背景点击关闭
+            document.querySelectorAll('.modal-overlay, .drawer-overlay').forEach(overlay => {
+                overlay.addEventListener('click', function() {
+                    document.querySelector('#new-inspiration-modal').classList.add('hidden');
+                    document.querySelector('#edit-inspiration-modal').classList.add('hidden');
+                    document.querySelector('#transform-inspiration-modal').classList.add('hidden');
+                    document.querySelector('#inspiration-detail-drawer').classList.add('hidden');
+                    document.querySelector('#delete-confirmation-modal').classList.add('hidden');
+                    inspirationToDelete = null;
+                });
+            });
+
+            // 分页按钮事件
+            document.querySelector('#prev-page').addEventListener('click', function() {
+                if (!this.disabled) {
+                    showNotification('跳转到上一页');
+                }
+            });
+
+            document.querySelector('#next-page').addEventListener('click', function() {
+                showNotification('跳转到下一页');
+            });
+
+            // 工具函数
+            function showNotification(message) {
+                const notification = document.createElement('div');
+                notification.className = 'fixed top-20 right-6 bg-success text-white px-4 py-2 rounded-lg shadow-lg z-50';
+                notification.textContent = message;
+                document.body.appendChild(notification);
+                
+                setTimeout(() => {
+                    notification.remove();
+                }, 3000);
+            }
+
+            function loadInspirationDataForEdit(id) {
+                // 模拟加载数据
+                const mockData = {
+                    'insp-001': {
+                        type: 'text',
+                        title: '星际战争中的道德困境',
+                        content: '在未来的星际战争中，人类舰队面临一个艰难的选择：为了保护地球，是否应该牺牲一个无辜的外星文明？这个道德困境可以作为故事的核心冲突...',
+                        tags: '科幻,道德,冲突'
+                    }
+                };
+                
+                const data = mockData[id] || { type: '', title: '', content: '', tags: '' };
+                document.querySelector('#edit-inspiration-id').value = id;
+                document.querySelector('#edit-inspiration-type').value = data.type;
+                document.querySelector('#edit-inspiration-title').value = data.title;
+                document.querySelector('#edit-inspiration-content').value = data.content;
+                document.querySelector('#edit-inspiration-tags').value = data.tags;
+            }
+
+            function loadInspirationDetail(id) {
+                // 模拟加载详情数据
+                const mockData = {
+                    'insp-001': {
+                        type: 'text',
+                        title: '星际战争中的道德困境',
+                        content: '在未来的星际战争中，人类舰队面临一个艰难的选择：为了保护地球，是否应该牺牲一个无辜的外星文明？这个道德困境可以作为故事的核心冲突。\n\n想象一下，主角是舰队指挥官，他必须在拯救数十亿地球人和摧毁一个和平的外星种族之间做出选择。这种情境可以深入探讨战争伦理、 utilitarianism vs deontology 的哲学问题。',
+                        tags: ['科幻', '道德', '冲突'],
+                        created: '2024-01-15 14:30'
+                    }
+                };
+                
+                const data = mockData[id] || { type: '', title: '', content: '', tags: [], created: '' };
+                const content = document.querySelector('#inspiration-detail-content');
+                
+                content.innerHTML = `
+                    <div class="space-y-4">
+                        <div>
+                            <span class="type-badge type-${data.type}">${getTypeName(data.type)}</span>
+                        </div>
+                        <h2 class="text-xl font-semibold text-text-primary">${data.title}</h2>
+                        <div class="prose max-w-none text-text-secondary">
+                            <p>${data.content.replace(/\n/g, '<br>')}</p>
+                        </div>
+                        <div class="flex flex-wrap gap-2">
+                            ${data.tags.map(tag => `<span class="tag-item">${tag}</span>`).join('')}
+                        </div>
+                        <div class="text-sm text-text-secondary">
+                            创建时间：${data.created}
+                        </div>
+                    </div>
+                `;
+            }
+
+            function getTypeName(type) {
+                const typeMap = {
+                    'text': '文本',
+                    'image': '图片',
+                    'link': '链接',
+                    'voice': '语音',
+                    'mindmap': '思维导图'
+                };
+                return typeMap[type] || type;
+            }
+
+            function filterInspirations(searchTerm, typeFilter, tagFilter) {
+                const cards = document.querySelectorAll('.inspiration-card');
+                
+                cards.forEach(card => {
+                    const title = card.querySelector('h3').textContent.toLowerCase();
+                    const content = card.querySelector('p').textContent.toLowerCase();
+                    const typeBadge = card.querySelector('.type-badge');
+                    const type = typeBadge.textContent.trim();
+                    const tags = Array.from(card.querySelectorAll('.tag-item')).map(tag => tag.textContent.trim());
+                    
+                    let matchesSearch = true;
+                    let matchesType = true;
+                    let matchesTag = true;
+                    
+                    if (searchTerm) {
+                        matchesSearch = title.includes(searchTerm) || content.includes(searchTerm);
+                    }
+                    
+                    if (typeFilter) {
+                        const filterTypeName = getTypeName(typeFilter);
+                        matchesType = type === filterTypeName;
+                    }
+                    
+                    if (tagFilter) {
+                        matchesTag = tags.includes(tagFilter);
+                    }
+                    
+                    if (matchesSearch && matchesType && matchesTag) {
+                        card.style.display = 'block';
+                    } else {
+                        card.style.display = 'none';
+                    }
+                });
+            }
+        });
+    </script>
+</body>
+</html>

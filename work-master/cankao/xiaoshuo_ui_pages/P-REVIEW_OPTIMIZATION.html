@@ -1,0 +1,746 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>墨境 - 审核优化</title>
+    <script src="https://unpkg.byted-static.com/coze/space_ppt_lib/1.0.3-alpha.12/lib/tailwindcss.js"></script>
+    <script src="https://unpkg.byted-static.com/fortawesome/fontawesome-free/6.7.2/js/all.min.js" data-auto-replace-svg="nest"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#6366f1',
+                        secondary: '#8b5cf6',
+                        tertiary: '#06b6d4',
+                        success: '#10b981',
+                        danger: '#ef4444',
+                        warning: '#f59e0b',
+                        info: '#3b82f6',
+                        'text-primary': '#1f2937',
+                        'text-secondary': '#6b7280',
+                        'bg-primary': '#f8fafc',
+                        'bg-secondary': '#f1f5f9',
+                        'border-light': '#e2e8f0',
+                        'card-shadow': '0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06)'
+                    },
+                    boxShadow: {
+                        'card': '0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06)',
+                        'card-hover': '0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05)'
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        .sidebar-transition {
+            transition: all 0.3s ease-in-out;
+        }
+        
+        .card-hover:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+        }
+        
+        .nav-item:hover {
+            background-color: rgba(99, 102, 241, 0.1);
+            color: #6366f1;
+        }
+        
+        .nav-item.active {
+            background-color: #6366f1;
+            color: white;
+        }
+        
+        .review-item:hover {
+            background-color: #f8fafc;
+        }
+        
+        .issue-badge-logic {
+            background-color: #fee2e2;
+            color: #dc2626;
+        }
+        
+        .issue-badge-structure {
+            background-color: #fef3c7;
+            color: #d97706;
+        }
+        
+        .issue-badge-character {
+            background-color: #dbeafe;
+            color: #2563eb;
+        }
+        
+        .issue-badge-language {
+            background-color: #dcfce7;
+            color: #16a34a;
+        }
+        
+        .progress-bar {
+            background: linear-gradient(90deg, #6366f1 0%, #8b5cf6 100%);
+        }
+        
+        .stat-card {
+            background: linear-gradient(135deg, #ffffff 0%, #f8fafc 100%);
+            border: 1px solid #e2e8f0;
+        }
+        
+        .loading-spinner {
+            animation: spin 1s linear infinite;
+        }
+        
+        @keyframes spin {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body class="bg-bg-primary min-h-screen">
+    <!-- 顶部导航栏 -->
+    <header id="top-navbar" class="fixed top-0 left-0 right-0 bg-white border-b border-border-light h-16 z-50">
+        <div class="flex items-center justify-between h-full px-6">
+            <!-- Logo和品牌 -->
+            <div id="brand-section" class="flex items-center space-x-4">
+                <div id="logo" class="flex items-center space-x-2">
+                    <div class="w-8 h-8 bg-gradient-to-br from-primary to-secondary rounded-lg flex items-center justify-center">
+                        <i class="fas fa-feather-alt text-white text-sm"></i>
+                    </div>
+                    <span class="text-xl font-bold text-text-primary">墨境</span>
+                </div>
+            </div>
+            
+            <!-- 中央搜索框 -->
+            <div id="search-section" class="flex-1 max-w-md mx-8">
+                <div class="relative">
+                    <input 
+                        type="text" 
+                        id="global-search" 
+                        placeholder="搜索项目、角色、情节..." 
+                        class="w-full pl-10 pr-4 py-2 border border-border-light rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent"
+                    >
+                    <i class="fas fa-search absolute left-3 top-1/2 transform -translate-y-1/2 text-text-secondary"></i>
+                </div>
+            </div>
+            
+            <!-- 右侧操作区 -->
+            <div id="header-actions" class="flex items-center space-x-4">
+                <!-- 消息通知 -->
+                <button id="notification-btn" class="relative p-2 text-text-secondary hover:text-primary transition-colors">
+                    <i class="fas fa-bell text-lg"></i>
+                    <span class="absolute -top-1 -right-1 w-3 h-3 bg-danger rounded-full"></span>
+                </button>
+                
+                <!-- 用户头像和下拉菜单 -->
+                <div id="user-menu" class="relative">
+                    <button id="user-menu-btn" class="flex items-center space-x-2 p-1 rounded-lg hover:bg-bg-secondary transition-colors">
+                        <img 
+                            src="https://s.coze.cn/image/UJC9anEotIc/" 
+                            alt="用户头像" 
+                            class="w-8 h-8 rounded-full"
+                            data-category="人物"
+                        >
+                        <span class="text-sm text-text-primary">张小明</span>
+                        <i class="fas fa-chevron-down text-xs text-text-secondary"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- 主布局容器 -->
+    <div id="main-layout" class="flex pt-16">
+        <!-- 左侧菜单 -->
+        <aside id="sidebar" class="fixed left-0 top-16 bottom-0 w-64 bg-white border-r border-border-light sidebar-transition z-40">
+            <div class="p-4">
+                <!-- 项目切换区域 -->
+                <div id="project-switcher" class="mb-6">
+                    <div class="flex items-center justify-between mb-3">
+                        <h3 class="text-sm font-medium text-text-secondary uppercase tracking-wide">当前项目</h3>
+                        <button id="switch-project-btn" class="text-primary hover:text-secondary transition-colors">
+                            <i class="fas fa-exchange-alt text-sm"></i>
+                        </button>
+                    </div>
+                    <div id="current-project" class="bg-gradient-to-r from-primary to-secondary text-white p-3 rounded-lg">
+                        <h4 class="font-medium">《星际迷航：新纪元》</h4>
+                        <p class="text-xs opacity-90 mt-1">科幻小说</p>
+                        <div class="mt-2 flex items-center justify-between">
+                            <span class="text-xs">进度: 65%</span>
+                            <i class="fas fa-chevron-right text-xs"></i>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- 项目内导航 -->
+                <nav id="project-navigation" class="mb-6">
+                    <h3 class="text-sm font-medium text-text-secondary uppercase tracking-wide mb-3">创作流程</h3>
+                    <ul class="space-y-1">
+                        <li><a href="#" id="nav-idea" class="nav-item flex items-center px-3 py-2 rounded-lg text-sm transition-colors">
+                            <i class="fas fa-lightbulb w-5 text-center mr-3"></i>
+                            创意生成
+                        </a></li>
+                        <li><a href="#" id="nav-character" class="nav-item flex items-center px-3 py-2 rounded-lg text-sm transition-colors">
+                            <i class="fas fa-users w-5 text-center mr-3"></i>
+                            角色管理
+                        </a></li>
+                        <li><a href="#" id="nav-plot" class="nav-item flex items-center px-3 py-2 rounded-lg text-sm transition-colors">
+                            <i class="fas fa-sitemap w-5 text-center mr-3"></i>
+                            故事线设计
+                        </a></li>
+                        <li><a href="#" id="nav-scene" class="nav-item flex items-center px-3 py-2 rounded-lg text-sm transition-colors">
+                            <i class="fas fa-map-marked-alt w-5 text-center mr-3"></i>
+                            场景规划
+                        </a></li>
+                        <li><a href="#" id="nav-writing" class="nav-item flex items-center px-3 py-2 rounded-lg text-sm transition-colors">
+                            <i class="fas fa-edit w-5 text-center mr-3"></i>
+                            写作编辑器
+                        </a></li>
+                        <li><a href="#" id="nav-review" class="nav-item active flex items-center px-3 py-2 rounded-lg text-sm transition-colors">
+                            <i class="fas fa-spell-check w-5 text-center mr-3"></i>
+                            审核优化
+                        </a></li>
+                    </ul>
+                </nav>
+                
+                <!-- 全局功能 -->
+                <nav id="global-navigation">
+                    <h3 class="text-sm font-medium text-text-secondary uppercase tracking-wide mb-3">全局功能</h3>
+                    <ul class="space-y-1">
+                        <li><a href="#" id="nav-inspiration" class="nav-item flex items-center px-3 py-2 rounded-lg text-sm transition-colors">
+                            <i class="fas fa-star w-5 text-center mr-3"></i>
+                            灵感收集
+                        </a></li>
+                        <li><a href="#" id="nav-analytics" class="nav-item flex items-center px-3 py-2 rounded-lg text-sm transition-colors">
+                            <i class="fas fa-chart-bar w-5 text-center mr-3"></i>
+                            数据分析
+                        </a></li>
+                        <li><a href="#" id="nav-templates" class="nav-item flex items-center px-3 py-2 rounded-lg text-sm transition-colors">
+                            <i class="fas fa-layer-group w-5 text-center mr-3"></i>
+                            模板管理
+                        </a></li>
+                        <li><a href="#" id="nav-settings" class="nav-item flex items-center px-3 py-2 rounded-lg text-sm transition-colors">
+                            <i class="fas fa-cog w-5 text-center mr-3"></i>
+                            用户设置
+                        </a></li>
+                    </ul>
+                </nav>
+            </div>
+        </aside>
+
+        <!-- 主内容区 -->
+        <main id="main-content" class="flex-1 ml-64 p-6">
+            <!-- 页面头部 -->
+            <div id="page-header" class="mb-8">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <h1 class="text-2xl font-bold text-text-primary mb-2">审核优化</h1>
+                        <nav id="breadcrumb" class="text-sm text-text-secondary">
+                            <span>《星际迷航：新纪元》</span>
+                            <i class="fas fa-chevron-right mx-2"></i>
+                            <span>审核优化</span>
+                        </nav>
+                    </div>
+                    <button id="run-review-btn" class="bg-primary hover:bg-secondary text-white px-6 py-2 rounded-lg transition-colors flex items-center space-x-2">
+                        <i class="fas fa-play"></i>
+                        <span>运行审核</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- 审核状态区 -->
+            <section id="review-status" class="mb-8">
+                <div class="bg-white rounded-xl shadow-card p-6">
+                    <div class="flex items-center justify-between mb-6">
+                        <h2 class="text-lg font-semibold text-text-primary">审核状态</h2>
+                        <div class="flex items-center space-x-4">
+                            <span class="text-sm text-text-secondary">上次审核：2024年1月15日 14:30</span>
+                            <span class="text-xs bg-success bg-opacity-10 text-success px-2 py-1 rounded-full">已完成</span>
+                        </div>
+                    </div>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                        <!-- 逻辑漏洞 -->
+                        <div id="logic-issues-card" class="stat-card rounded-lg p-4 text-center">
+                            <div class="w-12 h-12 bg-danger bg-opacity-10 rounded-lg flex items-center justify-center mx-auto mb-3">
+                                <i class="fas fa-exclamation-triangle text-danger text-xl"></i>
+                            </div>
+                            <div class="text-2xl font-bold text-text-primary mb-1">3</div>
+                            <div class="text-sm text-text-secondary">逻辑漏洞</div>
+                            <div class="mt-2 text-xs text-danger">需要关注</div>
+                        </div>
+
+                        <!-- 结构问题 -->
+                        <div id="structure-issues-card" class="stat-card rounded-lg p-4 text-center">
+                            <div class="w-12 h-12 bg-warning bg-opacity-10 rounded-lg flex items-center justify-center mx-auto mb-3">
+                                <i class="fas fa-puzzle-piece text-warning text-xl"></i>
+                            </div>
+                            <div class="text-2xl font-bold text-text-primary mb-1">1</div>
+                            <div class="text-sm text-text-secondary">结构问题</div>
+                            <div class="mt-2 text-xs text-warning">轻微问题</div>
+                        </div>
+
+                        <!-- 人物一致性 -->
+                        <div id="character-issues-card" class="stat-card rounded-lg p-4 text-center">
+                            <div class="w-12 h-12 bg-info bg-opacity-10 rounded-lg flex items-center justify-center mx-auto mb-3">
+                                <i class="fas fa-user-check text-info text-xl"></i>
+                            </div>
+                            <div class="text-2xl font-bold text-text-primary mb-1">2</div>
+                            <div class="text-sm text-text-secondary">人物一致性</div>
+                            <div class="mt-2 text-xs text-info">建议优化</div>
+                        </div>
+
+                        <!-- 语言风格 -->
+                        <div id="language-issues-card" class="stat-card rounded-lg p-4 text-center">
+                            <div class="w-12 h-12 bg-success bg-opacity-10 rounded-lg flex items-center justify-center mx-auto mb-3">
+                                <i class="fas fa-spell-check text-success text-xl"></i>
+                            </div>
+                            <div class="text-2xl font-bold text-text-primary mb-1">0</div>
+                            <div class="text-sm text-text-secondary">语言风格</div>
+                            <div class="mt-2 text-xs text-success">表现良好</div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 审核建议列表 -->
+            <section id="review-suggestions" class="mb-8">
+                <div class="bg-white rounded-xl shadow-card">
+                    <div class="p-6 border-b border-border-light">
+                        <div class="flex items-center justify-between">
+                            <h2 class="text-lg font-semibold text-text-primary">审核建议</h2>
+                            <div class="flex items-center space-x-4">
+                                <select id="issue-filter" class="text-sm border border-border-light rounded-lg px-3 py-1">
+                                    <option value="all">全部类型</option>
+                                    <option value="logic">逻辑漏洞</option>
+                                    <option value="structure">结构问题</option>
+                                    <option value="character">人物一致性</option>
+                                    <option value="language">语言风格</option>
+                                </select>
+                                <select id="status-filter" class="text-sm border border-border-light rounded-lg px-3 py-1">
+                                    <option value="all">全部状态</option>
+                                    <option value="pending">未处理</option>
+                                    <option value="resolved">已采纳</option>
+                                    <option value="ignored">已忽略</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div id="suggestions-list" class="divide-y divide-border-light">
+                        <!-- 逻辑漏洞建议 -->
+                        <div class="review-item p-6 transition-colors" data-issue-type="logic" data-status="pending">
+                            <div class="flex items-start justify-between">
+                                <div class="flex-1">
+                                    <div class="flex items-center space-x-3 mb-3">
+                                        <span class="issue-badge-logic text-xs px-2 py-1 rounded-full font-medium">逻辑漏洞</span>
+                                        <span class="text-xs text-text-secondary">第12章</span>
+                                        <span class="text-xs bg-warning bg-opacity-10 text-warning px-2 py-1 rounded-full">未处理</span>
+                                    </div>
+                                    <h3 class="font-medium text-text-primary mb-2">飞船技术设定矛盾</h3>
+                                    <p class="text-sm text-text-secondary mb-3">在第12章中，亚历克斯的飞船被描述为拥有超光速引擎，但在之前的章节中提到该型号飞船不具备此功能。这种设定矛盾可能会让读者感到困惑。</p>
+                                    <div class="bg-bg-secondary rounded-lg p-3 mb-4">
+                                        <p class="text-sm text-text-primary italic">"引擎的轰鸣声在船舱内回荡，超光速引擎的蓝色光芒照亮了控制台..."</p>
+                                    </div>
+                                    <div class="bg-primary bg-opacity-5 rounded-lg p-3">
+                                        <h4 class="text-sm font-medium text-primary mb-1">AI建议：</h4>
+                                        <p class="text-sm text-text-secondary">1. 统一飞船技术设定，删除超光速引擎描述<br>2. 或在前面章节补充飞船升级的情节<br>3. 可改为"亚光速引擎"以保持一致性</p>
+                                    </div>
+                                </div>
+                                <div class="flex flex-col space-y-2 ml-6">
+                                    <button class="fix-issue-btn bg-primary hover:bg-secondary text-white px-4 py-2 rounded-lg text-sm transition-colors" data-manuscript-id="manuscript_12" data-location="第12章第3段">
+                                        前往修改
+                                    </button>
+                                    <button class="ignore-issue-btn border border-border-light text-text-secondary px-4 py-2 rounded-lg text-sm hover:bg-bg-secondary transition-colors">
+                                        忽略
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 人物一致性建议 -->
+                        <div class="review-item p-6 transition-colors" data-issue-type="character" data-status="pending">
+                            <div class="flex items-start justify-between">
+                                <div class="flex-1">
+                                    <div class="flex items-center space-x-3 mb-3">
+                                        <span class="issue-badge-character text-xs px-2 py-1 rounded-full font-medium">人物一致性</span>
+                                        <span class="text-xs text-text-secondary">第8章</span>
+                                        <span class="text-xs bg-warning bg-opacity-10 text-warning px-2 py-1 rounded-full">未处理</span>
+                                    </div>
+                                    <h3 class="font-medium text-text-primary mb-2">莉娜的性格转变突兀</h3>
+                                    <p class="text-sm text-text-secondary mb-3">莉娜在第8章中的行为表现与之前建立的冷静理性形象不符。她突然变得冲动易怒，缺乏合理的性格发展过渡。</p>
+                                    <div class="bg-bg-secondary rounded-lg p-3 mb-4">
+                                        <p class="text-sm text-text-primary italic">"莉娜猛地拍向控制台，怒吼道：'我们必须现在就出发！'"</p>
+                                    </div>
+                                    <div class="bg-info bg-opacity-5 rounded-lg p-3">
+                                        <h4 class="text-sm font-medium text-info mb-1">AI建议：</h4>
+                                        <p class="text-sm text-text-secondary">1. 增加莉娜内心挣扎的描写<br>2. 铺垫导致情绪爆发的事件<br>3. 保持角色核心性格特质</p>
+                                    </div>
+                                </div>
+                                <div class="flex flex-col space-y-2 ml-6">
+                                    <button class="fix-issue-btn bg-primary hover:bg-secondary text-white px-4 py-2 rounded-lg text-sm transition-colors" data-manuscript-id="manuscript_8" data-location="第8章第5段">
+                                        前往修改
+                                    </button>
+                                    <button class="ignore-issue-btn border border-border-light text-text-secondary px-4 py-2 rounded-lg text-sm hover:bg-bg-secondary transition-colors">
+                                        忽略
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 结构问题建议 -->
+                        <div class="review-item p-6 transition-colors" data-issue-type="structure" data-status="resolved">
+                            <div class="flex items-start justify-between">
+                                <div class="flex-1">
+                                    <div class="flex items-center space-x-3 mb-3">
+                                        <span class="issue-badge-structure text-xs px-2 py-1 rounded-full font-medium">结构问题</span>
+                                        <span class="text-xs text-text-secondary">第15章</span>
+                                        <span class="text-xs bg-success bg-opacity-10 text-success px-2 py-1 rounded-full">已采纳</span>
+                                    </div>
+                                    <h3 class="font-medium text-text-primary mb-2">章节节奏过快</h3>
+                                    <p class="text-sm text-text-secondary mb-3">第15章包含了过多的关键情节点，导致节奏过快，读者难以充分消化重要信息。建议拆分或扩展某些场景。</p>
+                                    <div class="bg-success bg-opacity-5 rounded-lg p-3">
+                                        <h4 class="text-sm font-medium text-success mb-1">已采纳建议：</h4>
+                                        <p class="text-sm text-text-secondary">已将第15章拆分为两个章节，增加了必要的过渡描写。</p>
+                                    </div>
+                                </div>
+                                <div class="flex flex-col space-y-2 ml-6">
+                                    <button class="view-fixed-btn bg-success hover:bg-green-600 text-white px-4 py-2 rounded-lg text-sm transition-colors" data-manuscript-id="manuscript_15" data-location="第15章">
+                                        查看修改
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 另一个逻辑漏洞建议 -->
+                        <div class="review-item p-6 transition-colors" data-issue-type="logic" data-status="pending">
+                            <div class="flex items-start justify-between">
+                                <div class="flex-1">
+                                    <div class="flex items-center space-x-3 mb-3">
+                                        <span class="issue-badge-logic text-xs px-2 py-1 rounded-full font-medium">逻辑漏洞</span>
+                                        <span class="text-xs text-text-secondary">第5章</span>
+                                        <span class="text-xs bg-warning bg-opacity-10 text-warning px-2 py-1 rounded-full">未处理</span>
+                                    </div>
+                                    <h3 class="font-medium text-text-primary mb-2">时间线矛盾</h3>
+                                    <p class="text-sm text-text-secondary mb-3">第5章中提到的事件时间线与第3章的描述存在明显矛盾。建议统一时间设定。</p>
+                                    <div class="bg-bg-secondary rounded-lg p-3 mb-4">
+                                        <p class="text-sm text-text-primary italic">"距离上次遭遇已经过去了三个月，亚历克斯仍然无法忘记那个夜晚..."</p>
+                                    </div>
+                                    <div class="bg-primary bg-opacity-5 rounded-lg p-3">
+                                        <h4 class="text-sm font-medium text-primary mb-1">AI建议：</h4>
+                                        <p class="text-sm text-text-secondary">1. 统一时间线描述<br>2. 增加时间过渡的明确标记<br>3. 可改为"距离上次遭遇已经过去了一个月"</p>
+                                    </div>
+                                </div>
+                                <div class="flex flex-col space-y-2 ml-6">
+                                    <button class="fix-issue-btn bg-primary hover:bg-secondary text-white px-4 py-2 rounded-lg text-sm transition-colors" data-manuscript-id="manuscript_5" data-location="第5章第2段">
+                                        前往修改
+                                    </button>
+                                    <button class="ignore-issue-btn border border-border-light text-text-secondary px-4 py-2 rounded-lg text-sm hover:bg-bg-secondary transition-colors">
+                                        忽略
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 另一个人物一致性建议 -->
+                        <div class="review-item p-6 transition-colors" data-issue-type="character" data-status="ignored">
+                            <div class="flex items-start justify-between">
+                                <div class="flex-1">
+                                    <div class="flex items-center space-x-3 mb-3">
+                                        <span class="issue-badge-character text-xs px-2 py-1 rounded-full font-medium">人物一致性</span>
+                                        <span class="text-xs text-text-secondary">第10章</span>
+                                        <span class="text-xs bg-text-secondary bg-opacity-10 text-text-secondary px-2 py-1 rounded-full">已忽略</span>
+                                    </div>
+                                    <h3 class="font-medium text-text-primary mb-2">马库斯的对话风格</h3>
+                                    <p class="text-sm text-text-secondary mb-3">马库斯在第10章中的对话使用了过于现代的俚语，与他作为星际军官的身份设定略有不符。</p>
+                                    <div class="bg-text-secondary bg-opacity-5 rounded-lg p-3">
+                                        <h4 class="text-sm font-medium text-text-secondary mb-1">已忽略原因：</h4>
+                                        <p class="text-sm text-text-secondary">作者有意通过现代俚语表现角色的个性特点，决定保留原对话风格。</p>
+                                    </div>
+                                </div>
+                                <div class="flex flex-col space-y-2 ml-6">
+                                    <button class="view-ignored-btn bg-text-secondary hover:bg-gray-500 text-white px-4 py-2 rounded-lg text-sm transition-colors" data-manuscript-id="manuscript_10" data-location="第10章">
+                                        查看详情
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 优化总结 -->
+            <section id="optimization-summary" class="mb-8">
+                <div class="bg-white rounded-xl shadow-card p-6">
+                    <h2 class="text-lg font-semibold text-text-primary mb-4">优化总结</h2>
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                        <div>
+                            <h3 class="font-medium text-text-primary mb-3">整体评价</h3>
+                            <div class="space-y-3">
+                                <div class="flex items-center justify-between">
+                                    <span class="text-sm text-text-secondary">逻辑连贯性</span>
+                                    <div class="flex items-center space-x-2">
+                                        <div class="w-24 bg-gray-200 rounded-full h-2">
+                                            <div class="bg-warning h-2 rounded-full" style="width: 75%"></div>
+                                        </div>
+                                        <span class="text-xs text-text-secondary">良好</span>
+                                    </div>
+                                </div>
+                                <div class="flex items-center justify-between">
+                                    <span class="text-sm text-text-secondary">人物塑造</span>
+                                    <div class="flex items-center space-x-2">
+                                        <div class="w-24 bg-gray-200 rounded-full h-2">
+                                            <div class="bg-info h-2 rounded-full" style="width: 85%"></div>
+                                        </div>
+                                        <span class="text-xs text-text-secondary">优秀</span>
+                                    </div>
+                                </div>
+                                <div class="flex items-center justify-between">
+                                    <span class="text-sm text-text-secondary">结构完整性</span>
+                                    <div class="flex items-center space-x-2">
+                                        <div class="w-24 bg-gray-200 rounded-full h-2">
+                                            <div class="bg-primary h-2 rounded-full" style="width: 80%"></div>
+                                        </div>
+                                        <span class="text-xs text-text-secondary">良好</span>
+                                    </div>
+                                </div>
+                                <div class="flex items-center justify-between">
+                                    <span class="text-sm text-text-secondary">语言表达</span>
+                                    <div class="flex items-center space-x-2">
+                                        <div class="w-24 bg-gray-200 rounded-full h-2">
+                                            <div class="bg-success h-2 rounded-full" style="width: 92%"></div>
+                                        </div>
+                                        <span class="text-xs text-text-secondary">优秀</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div>
+                            <h3 class="font-medium text-text-primary mb-3">AI优化建议</h3>
+                            <div class="space-y-3">
+                                <div class="bg-primary bg-opacity-5 rounded-lg p-3">
+                                    <h4 class="text-sm font-medium text-primary mb-1">优先处理：</h4>
+                                    <p class="text-sm text-text-secondary">解决飞船技术设定矛盾，这是影响读者理解的关键问题。</p>
+                                </div>
+                                <div class="bg-info bg-opacity-5 rounded-lg p-3">
+                                    <h4 class="text-sm font-medium text-info mb-1">次要优化：</h4>
+                                    <p class="text-sm text-text-secondary">调整莉娜的性格转变，增加过渡描写使人物更立体。</p>
+                                </div>
+                                <div class="bg-success bg-opacity-5 rounded-lg p-3">
+                                    <h4 class="text-sm font-medium text-success mb-1">优势保持：</h4>
+                                    <p class="text-sm text-text-secondary">继续保持当前的语言风格和叙事节奏，整体表现优秀。</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- 审核中模态框 -->
+    <div id="review-modal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 hidden">
+        <div class="bg-white rounded-xl p-8 max-w-md w-full mx-4">
+            <div class="text-center">
+                <div class="w-16 h-16 bg-primary bg-opacity-10 rounded-full flex items-center justify-center mx-auto mb-4">
+                    <i class="fas fa-spinner loading-spinner text-primary text-2xl"></i>
+                </div>
+                <h3 class="text-lg font-semibold text-text-primary mb-2">正在进行AI审核</h3>
+                <p class="text-sm text-text-secondary mb-6">请稍候，AI正在分析您的小说内容...</p>
+                <div class="w-full bg-gray-200 rounded-full h-2">
+                    <div id="review-progress" class="progress-bar h-2 rounded-full transition-all duration-300" style="width: 0%"></div>
+                </div>
+                <p id="progress-text" class="text-xs text-text-secondary mt-2">0%</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // 导航项点击效果
+            const navItems = document.querySelectorAll('.nav-item');
+            navItems.forEach(item => {
+                item.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    const href = this.getAttribute('href');
+                    if (href === '#') return;
+                    
+                    // 移除所有active状态
+                    navItems.forEach(nav => nav.classList.remove('active'));
+                    // 添加当前项的active状态
+                    this.classList.add('active');
+                    
+                    // 根据导航项ID进行页面跳转
+                    switch(this.id) {
+                        case 'nav-idea':
+                            window.location.href = 'P-IDEA_GENERATION.html';
+                            break;
+                        case 'nav-character':
+                            window.location.href = 'P-CHARACTER_MANAGEMENT.html';
+                            break;
+                        case 'nav-plot':
+                            window.location.href = 'P-PLOT_DESIGN.html';
+                            break;
+                        case 'nav-scene':
+                            window.location.href = 'P-SCENE_PLANNING.html';
+                            break;
+                        case 'nav-writing':
+                            window.location.href = 'P-WRITING_EDITOR.html';
+                            break;
+                        case 'nav-inspiration':
+                            window.location.href = 'P-INSPIRATION_COLLECTION.html';
+                            break;
+                        case 'nav-analytics':
+                            window.location.href = 'P-DATA_ANALYTICS.html';
+                            break;
+                        case 'nav-templates':
+                            window.location.href = 'P-TEMPLATE_MANAGEMENT.html';
+                            break;
+                        case 'nav-settings':
+                            window.location.href = 'P-USER_SETTINGS.html';
+                            break;
+                    }
+                });
+            });
+
+            // 运行审核按钮点击事件
+            document.querySelector('#run-review-btn').addEventListener('click', function() {
+                const modal = document.querySelector('#review-modal');
+                const progressBar = document.querySelector('#review-progress');
+                const progressText = document.querySelector('#progress-text');
+                
+                modal.classList.remove('hidden');
+                
+                // 模拟审核进度
+                let progress = 0;
+                const interval = setInterval(() => {
+                    progress += Math.random() * 15 + 5;
+                    if (progress >= 100) {
+                        progress = 100;
+                        clearInterval(interval);
+                        
+                        setTimeout(() => {
+                            modal.classList.add('hidden');
+                            showNotification('审核完成！');
+                            // 这里可以更新审核结果
+                        }, 500);
+                    }
+                    
+                    progressBar.style.width = progress + '%';
+                    progressText.textContent = Math.round(progress) + '%';
+                }, 200);
+            });
+
+            // 前往修改按钮点击事件
+            document.querySelectorAll('.fix-issue-btn').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const manuscriptId = this.getAttribute('data-manuscript-id');
+                    const location = this.getAttribute('data-location');
+                    window.location.href = `P-WRITING_EDITOR.html?manuscriptId=${manuscriptId}&location=${encodeURIComponent(location)}`;
+                });
+            });
+
+            // 查看修改按钮点击事件
+            document.querySelectorAll('.view-fixed-btn').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const manuscriptId = this.getAttribute('data-manuscript-id');
+                    const location = this.getAttribute('data-location');
+                    window.location.href = `P-WRITING_EDITOR.html?manuscriptId=${manuscriptId}&location=${encodeURIComponent(location)}`;
+                });
+            });
+
+            // 查看详情按钮点击事件
+            document.querySelectorAll('.view-ignored-btn').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const manuscriptId = this.getAttribute('data-manuscript-id');
+                    const location = this.getAttribute('data-location');
+                    window.location.href = `P-WRITING_EDITOR.html?manuscriptId=${manuscriptId}&location=${encodeURIComponent(location)}`;
+                });
+            });
+
+            // 忽略按钮点击事件
+            document.querySelectorAll('.ignore-issue-btn').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const reviewItem = this.closest('.review-item');
+                    const statusBadge = reviewItem.querySelector('[data-status]').previousElementSibling;
+                    
+                    // 更新状态
+                    reviewItem.setAttribute('data-status', 'ignored');
+                    statusBadge.className = 'text-xs bg-text-secondary bg-opacity-10 text-text-secondary px-2 py-1 rounded-full';
+                    statusBadge.textContent = '已忽略';
+                    
+                    // 更新按钮
+                    this.textContent = '已忽略';
+                    this.className = 'bg-text-secondary text-white px-4 py-2 rounded-lg text-sm cursor-not-allowed';
+                    this.disabled = true;
+                    
+                    showNotification('已忽略此建议');
+                });
+            });
+
+            // 筛选功能
+            const issueFilter = document.querySelector('#issue-filter');
+            const statusFilter = document.querySelector('#status-filter');
+            const reviewItems = document.querySelectorAll('.review-item');
+
+            function filterItems() {
+                const issueType = issueFilter.value;
+                const status = statusFilter.value;
+
+                reviewItems.forEach(item => {
+                    const itemIssueType = item.getAttribute('data-issue-type');
+                    const itemStatus = item.getAttribute('data-status');
+                    
+                    let show = true;
+                    
+                    if (issueType !== 'all' && itemIssueType !== issueType) {
+                        show = false;
+                    }
+                    
+                    if (status !== 'all' && itemStatus !== status) {
+                        show = false;
+                    }
+                    
+                    item.style.display = show ? 'block' : 'none';
+                });
+            }
+
+            issueFilter.addEventListener('change', filterItems);
+            statusFilter.addEventListener('change', filterItems);
+
+            // 通知提示功能
+            function showNotification(message) {
+                const notification = document.createElement('div');
+                notification.className = 'fixed top-20 right-6 bg-success text-white px-4 py-2 rounded-lg shadow-lg z-50 transition-all duration-300 transform translate-x-full';
+                notification.textContent = message;
+                document.body.appendChild(notification);
+                
+                // 显示动画
+                setTimeout(() => {
+                    notification.classList.remove('translate-x-full');
+                }, 100);
+                
+                // 自动隐藏
+                setTimeout(() => {
+                    notification.classList.add('translate-x-full');
+                    setTimeout(() => {
+                        notification.remove();
+                    }, 300);
+                }, 3000);
+            }
+
+            // 项目切换按钮
+            document.querySelector('#switch-project-btn').addEventListener('click', function() {
+                window.location.href = 'P-PROJECT_MANAGEMENT.html';
+            });
+
+            // 新建项目按钮（如果有的话）
+            const newProjectBtn = document.querySelector('#new-project-btn');
+            if (newProjectBtn) {
+                newProjectBtn.addEventListener('click', function() {
+                    window.location.href = 'P-PROJECT_MANAGEMENT.html';
+                });
+            }
+        });
+    </script>
+</body>
+</html>

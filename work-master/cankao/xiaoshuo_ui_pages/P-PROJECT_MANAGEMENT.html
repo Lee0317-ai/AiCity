@@ -1,0 +1,1104 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>墨境 - 项目管理</title>
+    <script src="https://unpkg.byted-static.com/coze/space_ppt_lib/1.0.3-alpha.12/lib/tailwindcss.js"></script>
+    <script src="https://unpkg.byted-static.com/fortawesome/fontawesome-free/6.7.2/js/all.min.js" data-auto-replace-svg="nest"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#6366f1',
+                        secondary: '#8b5cf6',
+                        tertiary: '#06b6d4',
+                        success: '#10b981',
+                        danger: '#ef4444',
+                        warning: '#f59e0b',
+                        info: '#3b82f6',
+                        'text-primary': '#1f2937',
+                        'text-secondary': '#6b7280',
+                        'bg-primary': '#f8fafc',
+                        'bg-secondary': '#f1f5f9',
+                        'border-light': '#e2e8f0',
+                        'card-shadow': '0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06)'
+                    },
+                    boxShadow: {
+                        'card': '0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06)',
+                        'card-hover': '0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05)'
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        .sidebar-transition {
+            transition: all 0.3s ease-in-out;
+        }
+        
+        .nav-item:hover {
+            background-color: rgba(99, 102, 241, 0.1);
+            color: #6366f1;
+        }
+        
+        .nav-item.active {
+            background-color: #6366f1;
+            color: white;
+        }
+        
+        .table-row:hover {
+            background-color: #f8fafc;
+        }
+        
+        .status-badge-active {
+            background-color: #10b981;
+            color: white;
+        }
+        
+        .status-badge-completed {
+            background-color: #6366f1;
+            color: white;
+        }
+        
+        .status-badge-paused {
+            background-color: #f59e0b;
+            color: white;
+        }
+        
+        .sort-button:hover {
+            background-color: #f1f5f9;
+        }
+        
+        .sort-button.active {
+            background-color: #6366f1;
+            color: white;
+        }
+    </style>
+</head>
+<body class="bg-bg-primary min-h-screen">
+    <!-- 顶部导航栏 -->
+    <header id="top-navbar" class="fixed top-0 left-0 right-0 bg-white border-b border-border-light h-16 z-50">
+        <div class="flex items-center justify-between h-full px-6">
+            <!-- Logo和品牌 -->
+            <div id="brand-section" class="flex items-center space-x-4">
+                <div id="logo" class="flex items-center space-x-2">
+                    <div class="w-8 h-8 bg-gradient-to-br from-primary to-secondary rounded-lg flex items-center justify-center">
+                        <i class="fas fa-feather-alt text-white text-sm"></i>
+                    </div>
+                    <span class="text-xl font-bold text-text-primary">墨境</span>
+                </div>
+            </div>
+            
+            <!-- 中央搜索框 -->
+            <div id="search-section" class="flex-1 max-w-md mx-8">
+                <div class="relative">
+                    <input 
+                        type="text" 
+                        id="global-search" 
+                        placeholder="搜索项目、角色、情节..." 
+                        class="w-full pl-10 pr-4 py-2 border border-border-light rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent"
+                    >
+                    <i class="fas fa-search absolute left-3 top-1/2 transform -translate-y-1/2 text-text-secondary"></i>
+                </div>
+            </div>
+            
+            <!-- 右侧操作区 -->
+            <div id="header-actions" class="flex items-center space-x-4">
+                <!-- 消息通知 -->
+                <button id="notification-btn" class="relative p-2 text-text-secondary hover:text-primary transition-colors">
+                    <i class="fas fa-bell text-lg"></i>
+                    <span class="absolute -top-1 -right-1 w-3 h-3 bg-danger rounded-full"></span>
+                </button>
+                
+                <!-- 用户头像和下拉菜单 -->
+                <div id="user-menu" class="relative">
+                    <button id="user-menu-btn" class="flex items-center space-x-2 p-1 rounded-lg hover:bg-bg-secondary transition-colors">
+                        <img 
+                            src="https://s.coze.cn/image/IBiUaqCKs4w/" 
+                            alt="用户头像" 
+                            class="w-8 h-8 rounded-full"
+                            data-category="人物"
+                        >
+                        <span class="text-sm text-text-primary">张小明</span>
+                        <i class="fas fa-chevron-down text-xs text-text-secondary"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- 主布局容器 -->
+    <div id="main-layout" class="flex pt-16">
+        <!-- 左侧菜单 -->
+        <aside id="sidebar" class="fixed left-0 top-16 bottom-0 w-64 bg-white border-r border-border-light sidebar-transition z-40">
+            <div class="p-4">
+                <!-- 全局功能导航 -->
+                <nav id="global-navigation">
+                    <h3 class="text-sm font-medium text-text-secondary uppercase tracking-wide mb-3">全局功能</h3>
+                    <ul class="space-y-1">
+                        <li><a href="#" id="nav-dashboard" class="nav-item flex items-center px-3 py-2 rounded-lg text-sm transition-colors">
+                            <i class="fas fa-home w-5 text-center mr-3"></i>
+                            工作台
+                        </a></li>
+                        <li><a href="#" id="nav-projects" class="nav-item active flex items-center px-3 py-2 rounded-lg text-sm transition-colors">
+                            <i class="fas fa-folder w-5 text-center mr-3"></i>
+                            项目管理
+                        </a></li>
+                        <li><a href="#" id="nav-inspiration" class="nav-item flex items-center px-3 py-2 rounded-lg text-sm transition-colors">
+                            <i class="fas fa-star w-5 text-center mr-3"></i>
+                            灵感收集
+                        </a></li>
+                        <li><a href="#" id="nav-analytics" class="nav-item flex items-center px-3 py-2 rounded-lg text-sm transition-colors">
+                            <i class="fas fa-chart-bar w-5 text-center mr-3"></i>
+                            数据分析
+                        </a></li>
+                        <li><a href="#" id="nav-templates" class="nav-item flex items-center px-3 py-2 rounded-lg text-sm transition-colors">
+                            <i class="fas fa-layer-group w-5 text-center mr-3"></i>
+                            模板管理
+                        </a></li>
+                        <li><a href="#" id="nav-settings" class="nav-item flex items-center px-3 py-2 rounded-lg text-sm transition-colors">
+                            <i class="fas fa-cog w-5 text-center mr-3"></i>
+                            用户设置
+                        </a></li>
+                    </ul>
+                </nav>
+            </div>
+        </aside>
+
+        <!-- 主内容区 -->
+        <main id="main-content" class="flex-1 ml-64 p-6">
+            <!-- 页面头部 -->
+            <div id="page-header" class="mb-8">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <h1 class="text-2xl font-bold text-text-primary mb-2">项目管理</h1>
+                        <nav id="breadcrumb" class="text-sm text-text-secondary">
+                            <span>项目管理</span>
+                        </nav>
+                    </div>
+                    <button id="new-project-btn" class="bg-primary hover:bg-secondary text-white px-4 py-2 rounded-lg transition-colors flex items-center space-x-2">
+                        <i class="fas fa-plus"></i>
+                        <span>新建项目</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- 工具栏区域 -->
+            <div id="toolbar" class="bg-white rounded-xl shadow-card p-4 mb-6">
+                <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between space-y-4 lg:space-y-0">
+                    <!-- 搜索和筛选 -->
+                    <div class="flex flex-col sm:flex-row space-y-4 sm:space-y-0 sm:space-x-4">
+                        <!-- 搜索框 -->
+                        <div class="relative">
+                            <input 
+                                type="text" 
+                                id="project-search" 
+                                placeholder="搜索项目名称..." 
+                                class="w-full sm:w-64 pl-10 pr-4 py-2 border border-border-light rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent"
+                            >
+                            <i class="fas fa-search absolute left-3 top-1/2 transform -translate-y-1/2 text-text-secondary"></i>
+                        </div>
+                        
+                        <!-- 状态筛选 -->
+                        <select id="status-filter" class="px-4 py-2 border border-border-light rounded-lg focus:outline-none focus:ring-2 focus:ring-primary">
+                            <option value="">全部状态</option>
+                            <option value="进行中">进行中</option>
+                            <option value="已完成">已完成</option>
+                            <option value="暂停">暂停</option>
+                        </select>
+                        
+                        <!-- 类型筛选 -->
+                        <select id="type-filter" class="px-4 py-2 border border-border-light rounded-lg focus:outline-none focus:ring-2 focus:ring-primary">
+                            <option value="">全部类型</option>
+                            <option value="科幻">科幻</option>
+                            <option value="奇幻">奇幻</option>
+                            <option value="悬疑">悬疑</option>
+                            <option value="言情">言情</option>
+                            <option value="历史">历史</option>
+                            <option value="都市">都市</option>
+                        </select>
+                    </div>
+                    
+                    <!-- 批量操作 -->
+                    <div class="flex items-center space-x-3">
+                        <button id="batch-delete-btn" class="px-4 py-2 border border-danger text-danger rounded-lg hover:bg-danger hover:text-white transition-colors disabled:opacity-50" disabled>
+                            <i class="fas fa-trash mr-2"></i>
+                            批量删除
+                        </button>
+                        <button id="export-all-btn" class="px-4 py-2 border border-primary text-primary rounded-lg hover:bg-primary hover:text-white transition-colors">
+                            <i class="fas fa-download mr-2"></i>
+                            导出全部
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 项目列表表格 -->
+            <div id="project-table-container" class="bg-white rounded-xl shadow-card overflow-hidden mb-6">
+                <div class="overflow-x-auto">
+                    <table class="w-full">
+                        <thead class="bg-bg-secondary">
+                            <tr>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-text-secondary uppercase tracking-wider">
+                                    <div class="flex items-center space-x-2">
+                                        <input type="checkbox" id="select-all" class="rounded border-border-light focus:ring-primary">
+                                        <button id="sort-name" class="sort-button flex items-center space-x-1 px-2 py-1 rounded text-xs hover:bg-bg-primary transition-colors">
+                                            <span>项目名称</span>
+                                            <i class="fas fa-sort text-xs"></i>
+                                        </button>
+                                    </div>
+                                </th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-text-secondary uppercase tracking-wider">
+                                    <button id="sort-created" class="sort-button flex items-center space-x-1 px-2 py-1 rounded text-xs hover:bg-bg-primary transition-colors">
+                                        <span>创建时间</span>
+                                        <i class="fas fa-sort text-xs"></i>
+                                    </button>
+                                </th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-text-secondary uppercase tracking-wider">
+                                    <button id="sort-modified" class="sort-button flex items-center space-x-1 px-2 py-1 rounded text-xs hover:bg-bg-primary transition-colors">
+                                        <span>最近修改</span>
+                                        <i class="fas fa-sort text-xs"></i>
+                                    </button>
+                                </th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-text-secondary uppercase tracking-wider">
+                                    <button id="sort-status" class="sort-button flex items-center space-x-1 px-2 py-1 rounded text-xs hover:bg-bg-primary transition-colors">
+                                        <span>状态</span>
+                                        <i class="fas fa-sort text-xs"></i>
+                                    </button>
+                                </th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-text-secondary uppercase tracking-wider">
+                                    <span>操作</span>
+                                </th>
+                            </tr>
+                        </thead>
+                        <tbody id="project-table-body" class="bg-white divide-y divide-border-light">
+                            <!-- 项目数据将通过JavaScript动态生成 -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- 分页区域 -->
+            <div id="pagination-container" class="flex items-center justify-between">
+                <div class="text-sm text-text-secondary">
+                    显示 <span id="showing-start">1</span> 到 <span id="showing-end">10</span> 条，共 <span id="total-items">25</span> 条记录
+                </div>
+                <div class="flex items-center space-x-2">
+                    <select id="page-size" class="px-3 py-1 border border-border-light rounded text-sm">
+                        <option value="10">10条/页</option>
+                        <option value="20">20条/页</option>
+                        <option value="50">50条/页</option>
+                    </select>
+                    <div class="flex items-center space-x-1">
+                        <button id="prev-page" class="px-3 py-1 border border-border-light rounded text-sm hover:bg-bg-secondary transition-colors disabled:opacity-50" disabled>
+                            <i class="fas fa-chevron-left"></i>
+                        </button>
+                        <div id="page-numbers" class="flex space-x-1">
+                            <!-- 页码按钮将通过JavaScript动态生成 -->
+                        </div>
+                        <button id="next-page" class="px-3 py-1 border border-border-light rounded text-sm hover:bg-bg-secondary transition-colors">
+                            <i class="fas fa-chevron-right"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- 新建项目模态框 -->
+    <div id="new-project-modal" class="fixed inset-0 bg-black bg-opacity-50 z-50 hidden">
+        <div class="flex items-center justify-center min-h-screen p-4">
+            <div class="bg-white rounded-xl shadow-card w-full max-w-md">
+                <div class="p-6">
+                    <div class="flex items-center justify-between mb-4">
+                        <h3 class="text-lg font-semibold text-text-primary">新建项目</h3>
+                        <button id="close-new-modal" class="text-text-secondary hover:text-text-primary">
+                            <i class="fas fa-times"></i>
+                        </button>
+                    </div>
+                    <form id="new-project-form" class="space-y-4">
+                        <div>
+                            <label for="project-name" class="block text-sm font-medium text-text-primary mb-2">项目名称 *</label>
+                            <input type="text" id="project-name" name="project-name" required class="w-full px-3 py-2 border border-border-light rounded-lg focus:outline-none focus:ring-2 focus:ring-primary">
+                        </div>
+                        <div>
+                            <label for="project-type" class="block text-sm font-medium text-text-primary mb-2">小说类型 *</label>
+                            <select id="project-type" name="project-type" required class="w-full px-3 py-2 border border-border-light rounded-lg focus:outline-none focus:ring-2 focus:ring-primary">
+                                <option value="">请选择类型</option>
+                                <option value="科幻">科幻</option>
+                                <option value="奇幻">奇幻</option>
+                                <option value="悬疑">悬疑</option>
+                                <option value="言情">言情</option>
+                                <option value="历史">历史</option>
+                                <option value="都市">都市</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label for="target-word-count" class="block text-sm font-medium text-text-primary mb-2">目标字数</label>
+                            <input type="number" id="target-word-count" name="target-word-count" placeholder="如：80000" class="w-full px-3 py-2 border border-border-light rounded-lg focus:outline-none focus:ring-2 focus:ring-primary">
+                        </div>
+                        <div class="flex space-x-3 pt-4">
+                            <button type="button" id="cancel-new-project" class="flex-1 px-4 py-2 border border-border-light text-text-secondary rounded-lg hover:bg-bg-secondary transition-colors">
+                                取消
+                            </button>
+                            <button type="submit" class="flex-1 px-4 py-2 bg-primary text-white rounded-lg hover:bg-secondary transition-colors">
+                                创建
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 编辑项目模态框 -->
+    <div id="edit-project-modal" class="fixed inset-0 bg-black bg-opacity-50 z-50 hidden">
+        <div class="flex items-center justify-center min-h-screen p-4">
+            <div class="bg-white rounded-xl shadow-card w-full max-w-md">
+                <div class="p-6">
+                    <div class="flex items-center justify-between mb-4">
+                        <h3 class="text-lg font-semibold text-text-primary">编辑项目</h3>
+                        <button id="close-edit-modal" class="text-text-secondary hover:text-text-primary">
+                            <i class="fas fa-times"></i>
+                        </button>
+                    </div>
+                    <form id="edit-project-form" class="space-y-4">
+                        <input type="hidden" id="edit-project-id" name="project-id">
+                        <div>
+                            <label for="edit-project-name" class="block text-sm font-medium text-text-primary mb-2">项目名称 *</label>
+                            <input type="text" id="edit-project-name" name="project-name" required class="w-full px-3 py-2 border border-border-light rounded-lg focus:outline-none focus:ring-2 focus:ring-primary">
+                        </div>
+                        <div>
+                            <label for="edit-project-type" class="block text-sm font-medium text-text-primary mb-2">小说类型 *</label>
+                            <select id="edit-project-type" name="project-type" required class="w-full px-3 py-2 border border-border-light rounded-lg focus:outline-none focus:ring-2 focus:ring-primary">
+                                <option value="">请选择类型</option>
+                                <option value="科幻">科幻</option>
+                                <option value="奇幻">奇幻</option>
+                                <option value="悬疑">悬疑</option>
+                                <option value="言情">言情</option>
+                                <option value="历史">历史</option>
+                                <option value="都市">都市</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label for="edit-target-word-count" class="block text-sm font-medium text-text-primary mb-2">目标字数</label>
+                            <input type="number" id="edit-target-word-count" name="target-word-count" placeholder="如：80000" class="w-full px-3 py-2 border border-border-light rounded-lg focus:outline-none focus:ring-2 focus:ring-primary">
+                        </div>
+                        <div>
+                            <label for="edit-project-status" class="block text-sm font-medium text-text-primary mb-2">项目状态</label>
+                            <select id="edit-project-status" name="project-status" class="w-full px-3 py-2 border border-border-light rounded-lg focus:outline-none focus:ring-2 focus:ring-primary">
+                                <option value="进行中">进行中</option>
+                                <option value="已完成">已完成</option>
+                                <option value="暂停">暂停</option>
+                            </select>
+                        </div>
+                        <div class="flex space-x-3 pt-4">
+                            <button type="button" id="cancel-edit-project" class="flex-1 px-4 py-2 border border-border-light text-text-secondary rounded-lg hover:bg-bg-secondary transition-colors">
+                                取消
+                            </button>
+                            <button type="submit" class="flex-1 px-4 py-2 bg-primary text-white rounded-lg hover:bg-secondary transition-colors">
+                                保存
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 删除确认模态框 -->
+    <div id="delete-confirm-modal" class="fixed inset-0 bg-black bg-opacity-50 z-50 hidden">
+        <div class="flex items-center justify-center min-h-screen p-4">
+            <div class="bg-white rounded-xl shadow-card w-full max-w-md">
+                <div class="p-6">
+                    <div class="text-center mb-4">
+                        <div class="w-16 h-16 bg-danger bg-opacity-10 rounded-full flex items-center justify-center mx-auto mb-4">
+                            <i class="fas fa-exclamation-triangle text-danger text-2xl"></i>
+                        </div>
+                        <h3 class="text-lg font-semibold text-text-primary mb-2">确认删除</h3>
+                        <p class="text-sm text-text-secondary">确定要删除项目 "<span id="delete-project-name"></span>" 吗？此操作不可撤销。</p>
+                    </div>
+                    <div class="flex space-x-3">
+                        <button id="cancel-delete" class="flex-1 px-4 py-2 border border-border-light text-text-secondary rounded-lg hover:bg-bg-secondary transition-colors">
+                            取消
+                        </button>
+                        <button id="confirm-delete" class="flex-1 px-4 py-2 bg-danger text-white rounded-lg hover:bg-red-600 transition-colors">
+                            删除
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 导入导出模态框 -->
+    <div id="import-export-modal" class="fixed inset-0 bg-black bg-opacity-50 z-50 hidden">
+        <div class="flex items-center justify-center min-h-screen p-4">
+            <div class="bg-white rounded-xl shadow-card w-full max-w-md">
+                <div class="p-6">
+                    <div class="flex items-center justify-between mb-4">
+                        <h3 class="text-lg font-semibold text-text-primary">导入/导出</h3>
+                        <button id="close-import-export-modal" class="text-text-secondary hover:text-text-primary">
+                            <i class="fas fa-times"></i>
+                        </button>
+                    </div>
+                    <div class="space-y-4">
+                        <div>
+                            <h4 class="font-medium text-text-primary mb-2">导出项目</h4>
+                            <div class="space-y-2">
+                                <button id="export-word" class="w-full text-left px-3 py-2 border border-border-light rounded-lg hover:bg-bg-secondary transition-colors flex items-center space-x-3">
+                                    <i class="fas fa-file-word text-blue-600"></i>
+                                    <span>Word 格式 (.docx)</span>
+                                </button>
+                                <button id="export-markdown" class="w-full text-left px-3 py-2 border border-border-light rounded-lg hover:bg-bg-secondary transition-colors flex items-center space-x-3">
+                                    <i class="fas fa-file-code text-orange-600"></i>
+                                    <span>Markdown 格式 (.md)</span>
+                                </button>
+                                <button id="export-pdf" class="w-full text-left px-3 py-2 border border-border-light rounded-lg hover:bg-bg-secondary transition-colors flex items-center space-x-3">
+                                    <i class="fas fa-file-pdf text-red-600"></i>
+                                    <span>PDF 格式 (.pdf)</span>
+                                </button>
+                                <button id="export-epub" class="w-full text-left px-3 py-2 border border-border-light rounded-lg hover:bg-bg-secondary transition-colors flex items-center space-x-3">
+                                    <i class="fas fa-tablet-alt text-green-600"></i>
+                                    <span>EPUB 格式 (.epub)</span>
+                                </button>
+                                <button id="export-txt" class="w-full text-left px-3 py-2 border border-border-light rounded-lg hover:bg-bg-secondary transition-colors flex items-center space-x-3">
+                                    <i class="fas fa-file-alt text-gray-600"></i>
+                                    <span>纯文本格式 (.txt)</span>
+                                </button>
+                            </div>
+                        </div>
+                        <div class="border-t border-border-light pt-4">
+                            <h4 class="font-medium text-text-primary mb-2">导入项目</h4>
+                            <div class="border-2 border-dashed border-border-light rounded-lg p-4 text-center">
+                                <i class="fas fa-upload text-text-secondary text-2xl mb-2"></i>
+                                <p class="text-sm text-text-secondary mb-2">支持导入 Word、Markdown、TXT 格式</p>
+                                <button id="import-file" class="px-4 py-2 bg-primary text-white rounded-lg hover:bg-secondary transition-colors text-sm">
+                                    选择文件
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 模拟项目数据
+        const projectsData = [
+            {
+                id: 'proj1',
+                name: '星际迷航：新纪元',
+                type: '科幻',
+                status: '进行中',
+                created: '2024-01-15',
+                modified: '2024-02-28',
+                targetWords: 80000,
+                currentWords: 42580
+            },
+            {
+                id: 'proj2',
+                name: '魔法学院的秘密',
+                type: '奇幻',
+                status: '已完成',
+                created: '2024-01-10',
+                modified: '2024-02-25',
+                targetWords: 60000,
+                currentWords: 65200
+            },
+            {
+                id: 'proj3',
+                name: '都市夜谈',
+                type: '都市',
+                status: '暂停',
+                created: '2024-01-20',
+                modified: '2024-02-20',
+                targetWords: 100000,
+                currentWords: 28450
+            },
+            {
+                id: 'proj4',
+                name: '古代王朝的覆灭',
+                type: '历史',
+                status: '进行中',
+                created: '2024-01-05',
+                modified: '2024-02-27',
+                targetWords: 120000,
+                currentWords: 78900
+            },
+            {
+                id: 'proj5',
+                name: '雨夜惊魂',
+                type: '悬疑',
+                status: '进行中',
+                created: '2024-01-25',
+                modified: '2024-02-26',
+                targetWords: 50000,
+                currentWords: 15670
+            },
+            {
+                id: 'proj6',
+                name: '樱花下的约定',
+                type: '言情',
+                status: '已完成',
+                created: '2024-01-08',
+                modified: '2024-02-24',
+                targetWords: 70000,
+                currentWords: 72340
+            },
+            {
+                id: 'proj7',
+                name: '赛博朋克2077：重生',
+                type: '科幻',
+                status: '暂停',
+                created: '2024-01-18',
+                modified: '2024-02-19',
+                targetWords: 90000,
+                currentWords: 35670
+            },
+            {
+                id: 'proj8',
+                name: '精灵王国的传说',
+                type: '奇幻',
+                status: '进行中',
+                created: '2024-01-12',
+                modified: '2024-02-23',
+                targetWords: 85000,
+                currentWords: 52340
+            }
+        ];
+
+        // 分页和筛选状态
+        let currentPage = 1;
+        let pageSize = 10;
+        let filteredProjects = [...projectsData];
+        let selectedProjects = new Set();
+
+        document.addEventListener('DOMContentLoaded', function() {
+            // 初始化页面
+            renderProjectTable();
+            updatePagination();
+
+            // 导航点击事件
+            document.querySelector('#nav-dashboard').addEventListener('click', function(e) {
+                e.preventDefault();
+                window.location.href = 'P-DASHBOARD.html';
+            });
+
+            document.querySelector('#nav-inspiration').addEventListener('click', function(e) {
+                e.preventDefault();
+                window.location.href = 'P-INSPIRATION_COLLECTION.html';
+            });
+
+            document.querySelector('#nav-analytics').addEventListener('click', function(e) {
+                e.preventDefault();
+                window.location.href = 'P-DATA_ANALYTICS.html';
+            });
+
+            document.querySelector('#nav-templates').addEventListener('click', function(e) {
+                e.preventDefault();
+                window.location.href = 'P-TEMPLATE_MANAGEMENT.html';
+            });
+
+            document.querySelector('#nav-settings').addEventListener('click', function(e) {
+                e.preventDefault();
+                window.location.href = 'P-USER_SETTINGS.html';
+            });
+
+            // 新建项目按钮
+            document.querySelector('#new-project-btn').addEventListener('click', function() {
+                document.querySelector('#new-project-modal').classList.remove('hidden');
+            });
+
+            // 关闭新建项目模态框
+            document.querySelector('#close-new-modal').addEventListener('click', function() {
+                document.querySelector('#new-project-modal').classList.add('hidden');
+                document.querySelector('#new-project-form').reset();
+            });
+
+            document.querySelector('#cancel-new-project').addEventListener('click', function() {
+                document.querySelector('#new-project-modal').classList.add('hidden');
+                document.querySelector('#new-project-form').reset();
+            });
+
+            // 新建项目表单提交
+            document.querySelector('#new-project-form').addEventListener('submit', function(e) {
+                e.preventDefault();
+                const formData = new FormData(this);
+                const newProject = {
+                    id: 'proj' + (projectsData.length + 1),
+                    name: formData.get('project-name'),
+                    type: formData.get('project-type'),
+                    status: '进行中',
+                    created: new Date().toISOString().split('T')[0],
+                    modified: new Date().toISOString().split('T')[0],
+                    targetWords: parseInt(formData.get('target-word-count') || 80000),
+                    currentWords: 0
+                };
+                
+                projectsData.unshift(newProject);
+                filteredProjects = [...projectsData];
+                renderProjectTable();
+                updatePagination();
+                
+                document.querySelector('#new-project-modal').classList.add('hidden');
+                this.reset();
+                
+                showNotification('项目创建成功！');
+            });
+
+            // 搜索和筛选
+            document.querySelector('#project-search').addEventListener('input', function() {
+                applyFilters();
+            });
+
+            document.querySelector('#status-filter').addEventListener('change', function() {
+                applyFilters();
+            });
+
+            document.querySelector('#type-filter').addEventListener('change', function() {
+                applyFilters();
+            });
+
+            // 全选功能
+            document.querySelector('#select-all').addEventListener('change', function() {
+                const checkboxes = document.querySelectorAll('input[name="project-select"]');
+                checkboxes.forEach(checkbox => {
+                    checkbox.checked = this.checked;
+                    if (this.checked) {
+                        selectedProjects.add(checkbox.value);
+                    } else {
+                        selectedProjects.delete(checkbox.value);
+                    }
+                });
+                updateBatchButtons();
+            });
+
+            // 批量删除
+            document.querySelector('#batch-delete-btn').addEventListener('click', function() {
+                if (selectedProjects.size > 0) {
+                    const projectNames = Array.from(selectedProjects).map(id => {
+                        const project = projectsData.find(p => p.id === id);
+                        return project ? project.name : '';
+                    }).filter(name => name).join(', ');
+                    
+                    document.querySelector('#delete-project-name').textContent = projectNames;
+                    document.querySelector('#delete-confirm-modal').classList.remove('hidden');
+                }
+            });
+
+            // 确认删除
+            document.querySelector('#confirm-delete').addEventListener('click', function() {
+                Array.from(selectedProjects).forEach(id => {
+                    const index = projectsData.findIndex(p => p.id === id);
+                    if (index > -1) {
+                        projectsData.splice(index, 1);
+                    }
+                });
+                
+                selectedProjects.clear();
+                filteredProjects = [...projectsData];
+                renderProjectTable();
+                updatePagination();
+                updateBatchButtons();
+                
+                document.querySelector('#delete-confirm-modal').classList.add('hidden');
+                showNotification('项目删除成功！');
+            });
+
+            // 取消删除
+            document.querySelector('#cancel-delete').addEventListener('click', function() {
+                document.querySelector('#delete-confirm-modal').classList.add('hidden');
+            });
+
+            // 排序功能
+            document.querySelector('#sort-name').addEventListener('click', function() {
+                sortProjects('name');
+            });
+
+            document.querySelector('#sort-created').addEventListener('click', function() {
+                sortProjects('created');
+            });
+
+            document.querySelector('#sort-modified').addEventListener('click', function() {
+                sortProjects('modified');
+            });
+
+            document.querySelector('#sort-status').addEventListener('click', function() {
+                sortProjects('status');
+            });
+
+            // 分页
+            document.querySelector('#page-size').addEventListener('change', function() {
+                pageSize = parseInt(this.value);
+                currentPage = 1;
+                renderProjectTable();
+                updatePagination();
+            });
+
+            document.querySelector('#prev-page').addEventListener('click', function() {
+                if (currentPage > 1) {
+                    currentPage--;
+                    renderProjectTable();
+                    updatePagination();
+                }
+            });
+
+            document.querySelector('#next-page').addEventListener('click', function() {
+                const totalPages = Math.ceil(filteredProjects.length / pageSize);
+                if (currentPage < totalPages) {
+                    currentPage++;
+                    renderProjectTable();
+                    updatePagination();
+                }
+            });
+        });
+
+        // 渲染项目表格
+        function renderProjectTable() {
+            const tbody = document.querySelector('#project-table-body');
+            const startIndex = (currentPage - 1) * pageSize;
+            const endIndex = startIndex + pageSize;
+            const pageProjects = filteredProjects.slice(startIndex, endIndex);
+
+            tbody.innerHTML = '';
+
+            pageProjects.forEach(project => {
+                const row = document.createElement('tr');
+                row.className = 'table-row hover:bg-bg-secondary transition-colors';
+                row.innerHTML = `
+                    <td class="px-6 py-4 whitespace-nowrap">
+                        <div class="flex items-center space-x-3">
+                            <input type="checkbox" name="project-select" value="${project.id}" class="rounded border-border-light focus:ring-primary project-checkbox">
+                            <div>
+                                <div class="text-sm font-medium text-text-primary project-name-link cursor-pointer hover:text-primary" data-project-id="${project.id}">
+                                    ${project.name}
+                                </div>
+                                <div class="text-sm text-text-secondary">${project.type}</div>
+                            </div>
+                        </div>
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-text-secondary">
+                        ${formatDate(project.created)}
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-text-secondary">
+                        ${formatDate(project.modified)}
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap">
+                        <span class="inline-flex px-2 py-1 text-xs font-semibold rounded-full status-badge-${getStatusClass(project.status)}">
+                            ${project.status}
+                        </span>
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm font-medium space-x-2">
+                        <button class="text-primary hover:text-secondary edit-project-btn" data-project-id="${project.id}">
+                            <i class="fas fa-edit"></i>
+                        </button>
+                        <button class="text-danger hover:text-red-600 delete-project-btn" data-project-id="${project.id}" data-project-name="${project.name}">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                        <button class="text-info hover:text-blue-600 import-export-btn" data-project-id="${project.id}">
+                            <i class="fas fa-exchange-alt"></i>
+                        </button>
+                    </td>
+                `;
+                tbody.appendChild(row);
+            });
+
+            // 绑定行内按钮事件
+            bindRowEvents();
+            updateBatchButtons();
+        }
+
+        // 绑定行内按钮事件
+        function bindRowEvents() {
+            // 项目名称点击
+            document.querySelectorAll('.project-name-link').forEach(link => {
+                link.addEventListener('click', function() {
+                    const projectId = this.dataset.projectId;
+                    window.location.href = `P-IDEA_GENERATION.html?projectId=${projectId}`;
+                });
+            });
+
+            // 编辑按钮
+            document.querySelectorAll('.edit-project-btn').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const projectId = this.dataset.projectId;
+                    openEditModal(projectId);
+                });
+            });
+
+            // 删除按钮
+            document.querySelectorAll('.delete-project-btn').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const projectId = this.dataset.projectId;
+                    const projectName = this.dataset.projectName;
+                    openDeleteModal(projectId, projectName);
+                });
+            });
+
+            // 导入导出按钮
+            document.querySelectorAll('.import-export-btn').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const projectId = this.dataset.projectId;
+                    openImportExportModal(projectId);
+                });
+            });
+
+            // 项目选择复选框
+            document.querySelectorAll('.project-checkbox').forEach(checkbox => {
+                checkbox.addEventListener('change', function() {
+                    if (this.checked) {
+                        selectedProjects.add(this.value);
+                    } else {
+                        selectedProjects.delete(this.value);
+                    }
+                    updateBatchButtons();
+                    updateSelectAllState();
+                });
+            });
+        }
+
+        // 应用筛选
+        function applyFilters() {
+            const searchTerm = document.querySelector('#project-search').value.toLowerCase();
+            const statusFilter = document.querySelector('#status-filter').value;
+            const typeFilter = document.querySelector('#type-filter').value;
+
+            filteredProjects = projectsData.filter(project => {
+                const matchesSearch = project.name.toLowerCase().includes(searchTerm);
+                const matchesStatus = !statusFilter || project.status === statusFilter;
+                const matchesType = !typeFilter || project.type === typeFilter;
+                
+                return matchesSearch && matchesStatus && matchesType;
+            });
+
+            currentPage = 1;
+            renderProjectTable();
+            updatePagination();
+        }
+
+        // 排序项目
+        function sortProjects(field) {
+            const sortButtons = document.querySelectorAll('.sort-button');
+            sortButtons.forEach(btn => btn.classList.remove('active'));
+            
+            const currentButton = document.querySelector(`#sort-${field}`);
+            currentButton.classList.add('active');
+
+            filteredProjects.sort((a, b) => {
+                if (field === 'name') {
+                    return a.name.localeCompare(b.name);
+                } else if (field === 'created' || field === 'modified') {
+                    return new Date(b[field]) - new Date(a[field]);
+                } else if (field === 'status') {
+                    const statusOrder = { '进行中': 3, '已完成': 2, '暂停': 1 };
+                    return statusOrder[b.status] - statusOrder[a.status];
+                }
+                return 0;
+            });
+
+            renderProjectTable();
+        }
+
+        // 更新分页
+        function updatePagination() {
+            const totalItems = filteredProjects.length;
+            const totalPages = Math.ceil(totalItems / pageSize);
+            const startIndex = (currentPage - 1) * pageSize + 1;
+            const endIndex = Math.min(currentPage * pageSize, totalItems);
+
+            // 更新显示信息
+            document.querySelector('#showing-start').textContent = totalItems > 0 ? startIndex : 0;
+            document.querySelector('#showing-end').textContent = endIndex;
+            document.querySelector('#total-items').textContent = totalItems;
+
+            // 更新页码按钮
+            const pageNumbers = document.querySelector('#page-numbers');
+            pageNumbers.innerHTML = '';
+
+            for (let i = 1; i <= totalPages; i++) {
+                if (i === 1 || i === totalPages || (i >= currentPage - 1 && i <= currentPage + 1)) {
+                    const button = document.createElement('button');
+                    button.textContent = i;
+                    button.className = `px-3 py-1 border border-border-light rounded text-sm transition-colors ${
+                        i === currentPage ? 'bg-primary text-white border-primary' : 'hover:bg-bg-secondary'
+                    }`;
+                    button.addEventListener('click', () => {
+                        currentPage = i;
+                        renderProjectTable();
+                        updatePagination();
+                    });
+                    pageNumbers.appendChild(button);
+                } else if (i === currentPage - 2 || i === currentPage + 2) {
+                    const ellipsis = document.createElement('span');
+                    ellipsis.textContent = '...';
+                    ellipsis.className = 'px-2 text-text-secondary';
+                    pageNumbers.appendChild(ellipsis);
+                }
+            }
+
+            // 更新前后按钮状态
+            document.querySelector('#prev-page').disabled = currentPage === 1;
+            document.querySelector('#next-page').disabled = currentPage === totalPages;
+        }
+
+        // 更新批量操作按钮状态
+        function updateBatchButtons() {
+            const hasSelected = selectedProjects.size > 0;
+            document.querySelector('#batch-delete-btn').disabled = !hasSelected;
+        }
+
+        // 更新全选状态
+        function updateSelectAllState() {
+            const totalCheckboxes = document.querySelectorAll('.project-checkbox').length;
+            const checkedCheckboxes = document.querySelectorAll('.project-checkbox:checked').length;
+            const selectAllCheckbox = document.querySelector('#select-all');
+
+            selectAllCheckbox.checked = checkedCheckboxes === totalCheckboxes && totalCheckboxes > 0;
+            selectAllCheckbox.indeterminate = checkedCheckboxes > 0 && checkedCheckboxes < totalCheckboxes;
+        }
+
+        // 打开编辑模态框
+        function openEditModal(projectId) {
+            const project = projectsData.find(p => p.id === projectId);
+            if (project) {
+                document.querySelector('#edit-project-id').value = project.id;
+                document.querySelector('#edit-project-name').value = project.name;
+                document.querySelector('#edit-project-type').value = project.type;
+                document.querySelector('#edit-target-word-count').value = project.targetWords;
+                document.querySelector('#edit-project-status').value = project.status;
+                
+                document.querySelector('#edit-project-modal').classList.remove('hidden');
+            }
+        }
+
+        // 关闭编辑模态框
+        document.querySelector('#close-edit-modal').addEventListener('click', function() {
+            document.querySelector('#edit-project-modal').classList.add('hidden');
+        });
+
+        document.querySelector('#cancel-edit-project').addEventListener('click', function() {
+            document.querySelector('#edit-project-modal').classList.add('hidden');
+        });
+
+        // 编辑项目表单提交
+        document.querySelector('#edit-project-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const formData = new FormData(this);
+            const projectId = formData.get('project-id');
+            const project = projectsData.find(p => p.id === projectId);
+            
+            if (project) {
+                project.name = formData.get('project-name');
+                project.type = formData.get('project-type');
+                project.targetWords = parseInt(formData.get('target-word-count'));
+                project.status = formData.get('project-status');
+                project.modified = new Date().toISOString().split('T')[0];
+                
+                filteredProjects = [...projectsData];
+                renderProjectTable();
+                updatePagination();
+                
+                document.querySelector('#edit-project-modal').classList.add('hidden');
+                showNotification('项目更新成功！');
+            }
+        });
+
+        // 打开删除模态框
+        function openDeleteModal(projectId, projectName) {
+            selectedProjects.clear();
+            selectedProjects.add(projectId);
+            document.querySelector('#delete-project-name').textContent = projectName;
+            document.querySelector('#delete-confirm-modal').classList.remove('hidden');
+        }
+
+        // 打开导入导出模态框
+        function openImportExportModal(projectId) {
+            document.querySelector('#import-export-modal').classList.add('data-project-id', projectId);
+            document.querySelector('#import-export-modal').classList.remove('hidden');
+        }
+
+        // 关闭导入导出模态框
+        document.querySelector('#close-import-export-modal').addEventListener('click', function() {
+            document.querySelector('#import-export-modal').classList.add('hidden');
+        });
+
+        // 导出功能
+        document.querySelector('#export-word').addEventListener('click', function() {
+            const projectId = document.querySelector('#import-export-modal').classList.contains('data-project-id') ? 
+                document.querySelector('#import-export-modal').classList[1] : '';
+            showNotification('正在导出 Word 文档...');
+            console.log(`导出项目 ${projectId} 为 Word 格式`);
+        });
+
+        document.querySelector('#export-markdown').addEventListener('click', function() {
+            const projectId = document.querySelector('#import-export-modal').classList.contains('data-project-id') ? 
+                document.querySelector('#import-export-modal').classList[1] : '';
+            showNotification('正在导出 Markdown 文档...');
+            console.log(`导出项目 ${projectId} 为 Markdown 格式`);
+        });
+
+        document.querySelector('#export-pdf').addEventListener('click', function() {
+            const projectId = document.querySelector('#import-export-modal').classList.contains('data-project-id') ? 
+                document.querySelector('#import-export-modal').classList[1] : '';
+            showNotification('正在导出 PDF 文档...');
+            console.log(`导出项目 ${projectId} 为 PDF 格式`);
+        });
+
+        document.querySelector('#export-epub').addEventListener('click', function() {
+            const projectId = document.querySelector('#import-export-modal').classList.contains('data-project-id') ? 
+                document.querySelector('#import-export-modal').classList[1] : '';
+            showNotification('正在导出 EPUB 文档...');
+            console.log(`导出项目 ${projectId} 为 EPUB 格式`);
+        });
+
+        document.querySelector('#export-txt').addEventListener('click', function() {
+            const projectId = document.querySelector('#import-export-modal').classList.contains('data-project-id') ? 
+                document.querySelector('#import-export-modal').classList[1] : '';
+            showNotification('正在导出纯文本文档...');
+            console.log(`导出项目 ${projectId} 为 TXT 格式`);
+        });
+
+        // 导入功能
+        document.querySelector('#import-file').addEventListener('click', function() {
+            showNotification('文件选择功能');
+            console.log('需要调用文件选择API实现导入功能');
+        });
+
+        // 导出全部
+        document.querySelector('#export-all-btn').addEventListener('click', function() {
+            showNotification('正在导出所有项目...');
+            console.log('导出所有项目');
+        });
+
+        // 工具函数
+        function formatDate(dateString) {
+            const date = new Date(dateString);
+            return date.toLocaleDateString('zh-CN');
+        }
+
+        function getStatusClass(status) {
+            switch (status) {
+                case '进行中': return 'active';
+                case '已完成': return 'completed';
+                case '暂停': return 'paused';
+                default: return 'active';
+            }
+        }
+
+        function showNotification(message) {
+            const notification = document.createElement('div');
+            notification.className = 'fixed top-20 right-6 bg-success text-white px-4 py-2 rounded-lg shadow-lg z-50';
+            notification.textContent = message;
+            document.body.appendChild(notification);
+            
+            setTimeout(() => {
+                notification.remove();
+            }, 3000);
+        }
+    </script>
+</body>
+</html>

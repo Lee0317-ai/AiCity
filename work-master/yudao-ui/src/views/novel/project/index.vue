@@ -1,289 +1,371 @@
 <template>
-  <ContentWrap>
-    <!-- 搜索工作栏 -->
-    <el-form
-      class="-mb-15px"
-      :model="queryParams"
-      ref="queryFormRef"
-      :inline="true"
-      label-width="68px"
-    >
-      <el-form-item label="项目名称" prop="name">
-        <el-input
-          v-model="queryParams.name"
-          placeholder="请输入项目名称"
-          clearable
-          @keyup.enter="handleQuery"
-          class="!w-240px"
-        />
-      </el-form-item>
-      <el-form-item label="小说书名" prop="title">
-        <el-input
-          v-model="queryParams.title"
-          placeholder="请输入小说书名"
-          clearable
-          @keyup.enter="handleQuery"
-          class="!w-240px"
-        />
-      </el-form-item>
-      <el-form-item label="一句话爆梗" prop="logline">
-        <el-input
-          v-model="queryParams.logline"
-          placeholder="请输入一句话爆梗"
-          clearable
-          @keyup.enter="handleQuery"
-          class="!w-240px"
-        />
-      </el-form-item>
-      <el-form-item label="小说类型" prop="genre">
-        <el-input
-          v-model="queryParams.genre"
-          placeholder="请输入小说类型"
-          clearable
-          @keyup.enter="handleQuery"
-          class="!w-240px"
-        />
-      </el-form-item>
-      <el-form-item label="状态：1-进行中，2-已完成，3-暂停" prop="status">
-        <el-select
-          v-model="queryParams.status"
-          placeholder="请选择状态：1-进行中，2-已完成，3-暂停"
-          clearable
-          class="!w-240px"
-        >
-          <el-option label="请选择字典生成" value="" />
-        </el-select>
-      </el-form-item>
-      <el-form-item label="目标字数" prop="targetWords">
-        <el-input
-          v-model="queryParams.targetWords"
-          placeholder="请输入目标字数"
-          clearable
-          @keyup.enter="handleQuery"
-          class="!w-240px"
-        />
-      </el-form-item>
-      <el-form-item label="当前字数" prop="currentWords">
-        <el-input
-          v-model="queryParams.currentWords"
-          placeholder="请输入当前字数"
-          clearable
-          @keyup.enter="handleQuery"
-          class="!w-240px"
-        />
-      </el-form-item>
-      <el-form-item label="创建时间" prop="createTime">
-        <el-date-picker
-          v-model="queryParams.createTime"
-          value-format="YYYY-MM-DD HH:mm:ss"
-          type="daterange"
-          start-placeholder="开始日期"
-          end-placeholder="结束日期"
-          :default-time="[new Date('1 00:00:00'), new Date('1 23:59:59')]"
-          class="!w-220px"
-        />
-      </el-form-item>
-      <el-form-item>
-        <el-button @click="handleQuery"><Icon icon="ep:search" class="mr-5px" /> 搜索</el-button>
-        <el-button @click="resetQuery"><Icon icon="ep:refresh" class="mr-5px" /> 重置</el-button>
-        <el-button
-          type="primary"
-          plain
-          @click="openForm('create')"
-          v-hasPermi="['novel:project:create']"
-        >
-          <Icon icon="ep:plus" class="mr-5px" /> 新增
-        </el-button>
-        <el-button
-          type="success"
-          plain
-          @click="handleExport"
-          :loading="exportLoading"
-          v-hasPermi="['novel:project:export']"
-        >
-          <Icon icon="ep:download" class="mr-5px" /> 导出
-        </el-button>
-        <el-button
-            type="danger"
-            plain
-            :disabled="isEmpty(checkedIds)"
-            @click="handleDeleteBatch"
-            v-hasPermi="['novel:project:delete']"
-        >
-          <Icon icon="ep:delete" class="mr-5px" /> 批量删除
-        </el-button>
-      </el-form-item>
-    </el-form>
-  </ContentWrap>
+  <div class="project-list">
+    <!-- 搜索表单 -->
+    <el-card shadow="never" class="search-card">
+      <el-form ref="queryFormRef" :model="queryParams" :inline="true" label-width="80px">
+        <el-form-item label="项目名称" prop="name">
+          <el-input v-model="queryParams.name" placeholder="请输入项目名称" clearable />
+        </el-form-item>
+        <el-form-item label="小说类型" prop="genre">
+          <el-select v-model="queryParams.genre" placeholder="请选择类型" clearable>
+            <el-option label="男频" value="男频" />
+            <el-option label="女频" value="女频" />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="创作状态" prop="status">
+          <el-select v-model="queryParams.status" placeholder="请选择状态" clearable>
+            <el-option label="进行中" :value="1" />
+            <el-option label="已完成" :value="2" />
+            <el-option label="暂停" :value="3" />
+          </el-select>
+        </el-form-item>
+        <el-form-item>
+          <el-button type="primary" @click="handleQuery">
+            <Icon icon="ep:search" class="mr-5px" /> 搜索
+          </el-button>
+          <el-button @click="resetQuery">
+            <Icon icon="ep:refresh" class="mr-5px" /> 重置
+          </el-button>
+        </el-form-item>
+      </el-form>
+    </el-card>
 
-  <!-- 列表 -->
-  <ContentWrap>
-    <el-table
-        row-key="id"
-        v-loading="loading"
-        :data="list"
-        :stripe="true"
-        :show-overflow-tooltip="true"
-        @selection-change="handleRowCheckboxChange"
-    >
-    <el-table-column type="selection" width="55" />
-      <el-table-column label="项目ID" align="center" prop="id" />
-      <el-table-column label="项目名称" align="center" prop="name" />
-      <el-table-column label="小说书名" align="center" prop="title" />
-      <el-table-column label="一句话爆梗" align="center" prop="logline" />
-      <el-table-column label="小说类型" align="center" prop="genre" />
-      <el-table-column label="状态：1-进行中，2-已完成，3-暂停" align="center" prop="status" />
-      <el-table-column label="目标字数" align="center" prop="targetWords" />
-      <el-table-column label="当前字数" align="center" prop="currentWords" />
-      <el-table-column
-        label="创建时间"
-        align="center"
-        prop="createTime"
-        :formatter="dateFormatter"
-        width="180px"
+    <!-- 操作卡片 -->
+    <el-card shadow="never" class="mt-10px">
+      <template #header>
+        <div class="card-header">
+          <span>小说项目</span>
+          <el-button type="primary" @click="handleAdd">
+            <Icon icon="ep:plus" class="mr-5px" /> 新建项目
+          </el-button>
+        </div>
+      </template>
+
+      <!-- 项目卡片列表 -->
+      <div class="project-grid">
+        <el-card 
+          v-for="project in projectList" 
+          :key="project.id" 
+          class="project-card" 
+          shadow="hover"
+          @click="handleDetail(project.id)"
+        >
+          <div class="project-header">
+            <h3 class="project-title">{{ project.title || project.name }}</h3>
+            <el-tag :type="getStatusType(project.status)">
+              {{ getStatusText(project.status) }}
+            </el-tag>
+          </div>
+          
+          <p class="project-logline">{{ project.logline || '暂无爆梗' }}</p>
+          
+          <div class="project-meta">
+            <span class="meta-item">
+              <Icon icon="ep:notebook" /> {{ project.genre }} · {{ project.subGenre }}
+            </span>
+            <span class="meta-item">
+              <Icon icon="ep:document" /> {{ project.currentChapter || 0 }}/{{ project.totalChapters || 0 }}章
+            </span>
+            <span class="meta-item ai-model" v-if="project.aiModel">
+              <Icon icon="ep:cpu" /> {{ project.aiModel }}
+            </span>
+          </div>
+          
+          <el-progress 
+            :percentage="calculateProgress(project)" 
+            :stroke-width="6"
+            class="project-progress"
+          />
+          
+          <div class="project-footer">
+            <div class="word-count">
+              <span class="label">字数：</span>
+              <span class="value">{{ formatNumber(project.currentWords || 0) }} / {{ formatNumber(project.targetWords || 0) }}</span>
+            </div>
+            <div class="publish-info" v-if="project.publishPlatform">
+              <span class="label">发布：</span>
+              <span class="value">{{ project.publishPlatform }}</span>
+            </div>
+            <div class="update-time">
+              <span class="label">更新：</span>
+              <span class="value">{{ formatTime(project.updateTime ||"") }}</span>
+            </div>
+          </div>
+          
+          <!-- 创作状态指示器 -->
+          <div class="status-indicators">
+            <el-tooltip content="核心DNA" placement="top">
+              <span :class="['indicator', project.dnaStatus||0 >= 1 ? 'active' : '']">
+                <Icon icon="ep:aim" />
+              </span>
+            </el-tooltip>
+            <el-tooltip content="角色库" placement="top">
+              <span :class="['indicator', project.characterStatus||0 >= 1 ? 'active' : '']">
+                <Icon icon="ep:user" />
+              </span>
+            </el-tooltip>
+            <el-tooltip content="世界观" placement="top">
+              <span :class="['indicator', project.worldStatus||0 >= 1 ? 'active' : '']">
+                <Icon icon="ep:monitor" />
+              </span>
+            </el-tooltip>
+            <el-tooltip content="情节架构" placement="top">
+              <span :class="['indicator', project.plotStatus||0 >= 1 ? 'active' : '']">
+                <Icon icon="ep:connection" />
+              </span>
+            </el-tooltip>
+            <el-tooltip content="章节蓝图" placement="top">
+              <span :class="['indicator', project.blueprintStatus||0 >= 1 ? 'active' : '']">
+                <Icon icon="ep:document-checked" />
+              </span>
+            </el-tooltip>
+          </div>
+        </el-card>
+      </div>
+
+      <!-- 空状态 -->
+      <el-empty v-if="projectList.length === 0" description="暂无小说项目">
+        <el-button type="primary" @click="handleAdd">创建第一个项目</el-button>
+      </el-empty>
+
+      <!-- 分页 -->
+      <Pagination
+        :total="total"
+        v-model:page="queryParams.pageNo"
+        v-model:limit="queryParams.pageSize"
+        @pagination="getList"
       />
-      <el-table-column label="操作" align="center" min-width="120px">
-        <template #default="scope">
-          <el-button
-            link
-            type="primary"
-            @click="openForm('update', scope.row.id)"
-            v-hasPermi="['novel:project:update']"
-          >
-            编辑
-          </el-button>
-          <el-button
-            link
-            type="danger"
-            @click="handleDelete(scope.row.id)"
-            v-hasPermi="['novel:project:delete']"
-          >
-            删除
-          </el-button>
-        </template>
-      </el-table-column>
-    </el-table>
-    <!-- 分页 -->
-    <Pagination
-      :total="total"
-      v-model:page="queryParams.pageNo"
-      v-model:limit="queryParams.pageSize"
-      @pagination="getList"
-    />
-  </ContentWrap>
+    </el-card>
 
-  <!-- 表单弹窗：添加/修改 -->
-  <ProjectForm ref="formRef" @success="getList" />
+    <!-- 表单弹窗 -->
+    <ProjectForm ref="formRef" @success="getList" />
+  </div>
 </template>
 
 <script setup lang="ts">
-import { isEmpty } from '@/utils/is'
-import { dateFormatter } from '@/utils/formatTime'
-import download from '@/utils/download'
+import { ref, reactive, onMounted } from 'vue'
+import { useRouter } from 'vue-router'
 import { ProjectApi, Project } from '@/api/novel/project'
 import ProjectForm from './ProjectForm.vue'
 
-/** 小说项目 列表 */
-defineOptions({ name: 'Project' })
+defineOptions({ name: 'ProjectList' })
 
-const message = useMessage() // 消息弹窗
-const { t } = useI18n() // 国际化
+const router = useRouter()
+const queryFormRef = ref()
+const formRef = ref()
 
-const loading = ref(true) // 列表的加载中
-const list = ref<Project[]>([]) // 列表的数据
-const total = ref(0) // 列表的总页数
+const loading = ref(false)
+const total = ref(0)
+const projectList = ref<Project[]>([])
+
 const queryParams = reactive({
   pageNo: 1,
   pageSize: 10,
   name: undefined,
-  title: undefined,
-  logline: undefined,
   genre: undefined,
-  status: undefined,
-  targetWords: undefined,
-  currentWords: undefined,
-  createTime: []
+  status: undefined
 })
-const queryFormRef = ref() // 搜索的表单
-const exportLoading = ref(false) // 导出的加载中
 
-/** 查询列表 */
 const getList = async () => {
   loading.value = true
   try {
     const data = await ProjectApi.getProjectPage(queryParams)
-    list.value = data.list
+    projectList.value = data.list
     total.value = data.total
   } finally {
     loading.value = false
   }
 }
 
-/** 搜索按钮操作 */
 const handleQuery = () => {
   queryParams.pageNo = 1
   getList()
 }
 
-/** 重置按钮操作 */
 const resetQuery = () => {
-  queryFormRef.value.resetFields()
+  queryFormRef.value?.resetFields()
   handleQuery()
 }
 
-/** 添加/修改操作 */
-const formRef = ref()
-const openForm = (type: string, id?: number) => {
-  formRef.value.open(type, id)
+const handleAdd = () => {
+  // 跳转到创意生成页面
+  router.push('/novel/project/idea-generation')
 }
 
-/** 删除按钮操作 */
-const handleDelete = async (id: number) => {
-  try {
-    // 删除的二次确认
-    await message.delConfirm()
-    // 发起删除
-    await ProjectApi.deleteProject(id)
-    message.success(t('common.delSuccess'))
-    // 刷新列表
-    await getList()
-  } catch {}
+const handleDetail = (id: number) => {
+  router.push(`/novel/project/detail/${id}`)
 }
 
-/** 批量删除小说项目 */
-const handleDeleteBatch = async () => {
-  try {
-    // 删除的二次确认
-    await message.delConfirm()
-    await ProjectApi.deleteProjectList(checkedIds.value);
-    checkedIds.value = [];
-    message.success(t('common.delSuccess'))
-    await getList();
-  } catch {}
+const getStatusType = (status: number) => {
+  const map = { 1: 'primary', 2: 'success', 3: 'warning', 4: 'info' }
+  return map[status] || 'info'
 }
 
-const checkedIds = ref<number[]>([])
-const handleRowCheckboxChange = (records: Project[]) => {
-  checkedIds.value = records.map((item) => item.id!);
+const getStatusText = (status: number) => {
+  const map = { 1: '进行中', 2: '已完成', 3: '暂停', 4: '已发布' }
+  return map[status] || '未知'
 }
 
-/** 导出按钮操作 */
-const handleExport = async () => {
-  try {
-    // 导出的二次确认
-    await message.exportConfirm()
-    // 发起导出
-    exportLoading.value = true
-    const data = await ProjectApi.exportProject(queryParams)
-    download.excel(data, '小说项目.xls')
-  } catch {
-  } finally {
-    exportLoading.value = false
+const calculateProgress = (project: Project) => {
+  if (!project.targetWords || project.targetWords === 0) return 0
+  return Math.min(100, Math.round(((project.currentWords || 0) / project.targetWords) * 100))
+}
+
+const formatNumber = (num: number) => {
+  if (num >= 10000) {
+    return (num / 10000).toFixed(1) + '万'
   }
+  return num.toLocaleString()
 }
 
-/** 初始化 **/
+const formatTime = (time: string) => {
+  if (!time) return ''
+  const date = new Date(time)
+  const now = new Date()
+  const diff = now.getTime() - date.getTime()
+  
+  if (diff < 60000) return '刚刚'
+  if (diff < 3600000) return Math.floor(diff / 60000) + '分钟前'
+  if (diff < 86400000) return Math.floor(diff / 3600000) + '小时前'
+  if (diff < 604800000) return Math.floor(diff / 86400000) + '天前'
+  
+  return time.substring(0, 10)
+}
+
 onMounted(() => {
   getList()
 })
 </script>
+
+<style lang="scss" scoped>
+.project-list {
+  padding: 20px;
+}
+
+.search-card {
+  margin-bottom: 10px;
+}
+
+.card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.project-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 20px;
+  padding: 10px 0;
+}
+
+.project-card {
+  cursor: pointer;
+  transition: all 0.3s;
+  
+  &:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 10px 20px rgba(0, 0, 0, 0.1);
+  }
+}
+
+.project-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 10px;
+}
+
+.project-title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+  color: #303133;
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.project-logline {
+  font-size: 14px;
+  color: #909399;
+  margin: 10px 0;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  min-height: 40px;
+}
+
+.project-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 15px;
+  margin-bottom: 10px;
+}
+
+.meta-item {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  color: #606266;
+}
+
+.meta-item.ai-model {
+  background-color: #ecf5ff;
+  color: #409eff;
+  padding: 2px 8px;
+  border-radius: 10px;
+  margin-top: 5px;
+}
+
+.project-progress {
+  margin: 10px 0;
+}
+
+.project-footer {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 12px;
+  color: #909399;
+  margin-top: 10px;
+}
+
+.project-footer > div {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.project-footer .label {
+  color: #909399;
+  font-weight: normal;
+}
+
+.project-footer .value {
+  color: #606266;
+  font-weight: 500;
+}
+
+.status-indicators {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid #ebeef5;
+}
+
+.indicator {
+  color: #dcdfe6;
+  font-size: 16px;
+  transition: color 0.3s;
+  
+  &.active {
+    color: #409eff;
+  }
+}
+</style>
